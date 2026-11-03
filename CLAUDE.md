@@ -20,7 +20,7 @@ Pixel-art reasoning game (Android / Solana Seeker + WebGL). Product name ODLET, 
 - `Domain` is Unity-free deterministic C#. Any change to puzzle/figure/level/shop/boss logic must be mirrored in `packages/core` and the fixtures regenerated; the server replays answers and does not trust "solved" flags.
 - Content/rules changes need an explicit `rulesVersion`; persisted data carries a schema version.
 - Run `pnpm publish:content` (in `backend/`) after every `supabase db reset`.
-- Arcade proofs are not replay-verified yet (STATE open item 1b).
+- Arcade rule changes in `Domain/Arcade` must also be mirrored in `packages/core/src/arcade`. Arcade proofs are audited after the fact (`backend/scripts/audit-arcade.ts`), not at submit time, and a verdict changes nothing yet (STATE open item 1b).
 - CHECKMATE big cards use only real games with a proven unique solution. Never hand-edit `MatePuzzleBank.Data.cs` or invent positions: regenerate with `tools/mate-puzzles` and keep `MatePuzzleTests` green. `Domain/Chess` is a full rules engine checked by perft (`ChessEngineTests`).
 - Never commit keys, keystores, service-role keys or private RPC URLs. The repo is public.
 - Brand: `brand.md` (square corners, 8 px rhythm, terse copy, reward/wallet language off the Daily surface).
