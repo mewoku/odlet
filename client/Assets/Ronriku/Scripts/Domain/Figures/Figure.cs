@@ -17,19 +17,20 @@ namespace Ronriku.Domain.Figures
     /// A voxel person: Size (x) × Size (y, front = 0) × 2·Size (z, up). Voxel values 0 = empty,
     /// 1–15 = index into <see cref="Palette"/> (RGB, 15 entries).
     /// </summary>
-    public sealed class Figure
+    public sealed class Figure : Character
     {
         public const int PaletteSize = 15;
 
         public int Size { get; }
-        public int Height => Size * 2;
+        public override int Height => Size * 2;
+        public override Figure Body => this;
         public uint[] Palette { get; }
         public byte[] Voxels { get; }
-        public string Name { get; }
-        public FigureRarity Rarity { get; }
         public FigureTraits Traits { get; }
+        public override bool Glows => Traits.Glow;
 
         public Figure(int size, uint[] palette, byte[] voxels, string name, FigureRarity rarity, FigureTraits traits)
+            : base(name, rarity)
         {
             if (size < 3 || size > 5) throw new ArgumentOutOfRangeException(nameof(size));
             if (palette == null || palette.Length != PaletteSize) throw new ArgumentException("Palette must have 15 colours.");
@@ -37,15 +38,13 @@ namespace Ronriku.Domain.Figures
             Size = size;
             Palette = palette;
             Voxels = voxels;
-            Name = name ?? string.Empty;
-            Rarity = rarity;
             Traits = traits;
         }
 
         public int Index(int x, int y, int z) => x + Size * (y + Size * z);
         public byte Get(int x, int y, int z) => Voxels[Index(x, y, z)];
 
-        public int FilledCount
+        public override int FilledCount
         {
             get
             {
@@ -56,7 +55,7 @@ namespace Ronriku.Domain.Figures
         }
 
         /// <summary><c>RF1.{S}.{palette 90 hex}.{base64url nibble-packed voxels}</c>. See docs/PLAN_V2.md §5.</summary>
-        public string Encode()
+        public override string Encode()
         {
             var sb = new StringBuilder("RF1.");
             sb.Append(Size).Append('.');

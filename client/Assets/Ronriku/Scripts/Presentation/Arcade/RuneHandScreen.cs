@@ -115,7 +115,7 @@ namespace Ronriku.Presentation.Arcade
         /// <summary>True while a played hand is being scored.</summary>
         public bool Busy => _busy;
 
-        public CardsScreen(CardsConfig config, Figure hero, Figure monster, Palette palette, string title,
+        public CardsScreen(CardsConfig config, Character hero, Figure monster, Palette palette, string title,
             Action back, Action<ArcadeResult> completed)
         {
             _state = new CardsState(config);

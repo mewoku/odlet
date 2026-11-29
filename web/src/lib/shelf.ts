@@ -1,10 +1,8 @@
-import { dailySeed, dayNumber, figurePrice, generateFigure, mix, type Figure } from "@ronriku/core";
+import { dayNumber, shopShelf, SHELF_SIZE, type ShopShelfItem } from "@ronriku/core";
 import type { Rarity, Tier } from "./types";
 
-/** Mirrors client/Assets/Ronriku/Scripts/Domain/Shop/Shop.cs `ShopCatalogue.ForDay`. */
-export const SHELF_SIZE = 6;
-const SIZES: Tier[] = [3, 3, 4, 4, 5, 5];
-const SHOP_STREAM = 0x53484f50n; // "SHOP"
+/** The daily shelf as the website shows it. The rules live in @ronriku/core (`shopShelf`). */
+export { SHELF_SIZE };
 
 export interface ShelfItem {
   id: string; // fig-{seed}-{size}, same as the Unity client
@@ -19,29 +17,24 @@ export interface ShelfItem {
   priceShards: number;
 }
 
-export function shelfFigure(day: number, slot: number): { seed: bigint; tier: Tier; figure: Figure } {
+export function shelfFigure(day: number, slot: number): { seed: bigint; tier: Tier; figure: ShopShelfItem["figure"] } {
   if (!Number.isInteger(slot) || slot < 0 || slot >= SHELF_SIZE) throw new RangeError("slot out of range");
-  const daySeed = mix(dailySeed(day), SHOP_STREAM);
-  const seed = BigInt.asUintN(64, mix(daySeed, BigInt(slot)));
-  const tier = SIZES[slot]!;
-  return { seed, tier, figure: generateFigure(seed, tier) };
+  const item = shopShelf(day)[slot]!;
+  return { seed: item.seed, tier: item.size as Tier, figure: item.figure };
 }
 
 export function shelfForDay(day: number = dayNumber()): ShelfItem[] {
-  return Array.from({ length: SHELF_SIZE }, (_, slot) => {
-    const { seed, tier, figure } = shelfFigure(day, slot);
-    return {
-      id: `fig-${seed}-${tier}`,
-      slot,
-      day,
-      seed: seed.toString(),
-      tier,
-      name: figure.name,
-      rarity: figure.rarity,
-      encoding: figure.encode(),
-      priceShards: figurePrice(figure.rarity),
-    };
-  });
+  return shopShelf(day).map((item, slot) => ({
+    id: item.id,
+    slot,
+    day,
+    seed: item.seed.toString(),
+    tier: item.size as Tier,
+    name: item.figure.name,
+    rarity: item.figure.rarity,
+    encoding: item.figure.encode(),
+    priceShards: item.priceShards,
+  }));
 }
 
 export { dayNumber };

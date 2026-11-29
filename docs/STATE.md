@@ -4,6 +4,12 @@ Product name: **ODLET** (Odlet in running text), formerly RONRIKU; site https://
 
 Updated: 2026-10-29 (see the 2026-10-29 block below; details in `docs/POLISH_PLAN.md`). Plan and contracts: `docs/PLAN_V2.md` (platform) and `docs/PLAN_V3.md` (arcade adventure, music).
 
+## 2026-11-29: Character Forge (branch `daily-blink`)
+
+- Figures can now be forged from 38 hand-drawn MagicaVoxel parts that repaint the base 5×5×10 figure under rules taken from the generated figures (same silhouette, slot cells, face positions, symmetry, palette roles). They are RF1 figures stored as tier 6; no rig or new animation. Shop rules version 2 sells four forged characters a day from day 90. Details: `docs/CHARACTER_FORGE.md`.
+- UI: shop is one stage (swipe moves the figure, scenery fades to the next one), scattered map nodes, Daily screen plays a Shadow puzzle on the game board, Boss Raids title and timer bigger without the subtitle.
+- Tests: EditMode 98, PlayMode 8, core 357, web 144. Backend tests not run (no local Supabase images); migration 010 is untested against Postgres.
+
 ## 2026-11-02: NFT minting removed (branch `odlet-polish`)
 
 - Figures are game items only. Legendary costs **5000 shards** (`Economy.FigurePrice`, mirrored in `@ronriku/core`); the shop no longer has a SOL-only path. Migration `20261102000009_legendary_shards` reprices already-published shelves.

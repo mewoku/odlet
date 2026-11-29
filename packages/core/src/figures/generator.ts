@@ -48,6 +48,28 @@ export function shade(rgb: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
+/** The 15-colour figure palette from trait picks. Generated and forged figures share it. */
+export function buildPalette(skinRgb: number, outfitRgb: number, accent: number, hair: number, pants: number, shoes: number,
+  glowEyes: boolean, glowColour: number): number[] {
+  const palette = new Array<number>(PALETTE_SIZE).fill(0);
+  palette[Slot.Skin - 1] = skinRgb;
+  palette[Slot.SkinShade - 1] = shade(skinRgb);
+  palette[Slot.Outfit - 1] = outfitRgb;
+  palette[Slot.OutfitShade - 1] = shade(outfitRgb);
+  palette[Slot.Accent - 1] = Accents[accent];
+  palette[Slot.Eye - 1] = glowEyes ? GlowColours[glowColour] : 0x17181c;
+  palette[Slot.Hair - 1] = Hairs[hair];
+  palette[Slot.Hat - 1] = Accents[(accent + 5) % Accents.length];
+  palette[Slot.Pants - 1] = PantsColours[pants];
+  palette[Slot.Shoes - 1] = ShoeColours[shoes];
+  palette[Slot.Mouth - 1] = 0x8d3b3b;
+  palette[Slot.Glow - 1] = GlowColours[glowColour];
+  palette[Slot.Cheek - 1] = 0xff8a8a;
+  palette[Slot.Metal - 1] = 0xffc83d;
+  palette[Slot.White - 1] = 0xe7e8e5;
+  return palette;
+}
+
 export function rarityFromPoints(points: number): FigureRarity {
   return points >= 6 ? "Legendary" : points >= 4 ? "Epic" : points >= 2 ? "Rare" : "Common";
 }
@@ -64,24 +86,8 @@ export function generateFigure(seed: bigint, size: number, monster = false): Fig
   const glowColour = r.nextInt(4);
   const name = Syllables[r.nextInt(16)] + Syllables[r.nextInt(16)] + Syllables[r.nextInt(16)];
 
-  const skinRgb = (monster ? MonsterSkins : Skins)[skin];
-  const outfitRgb = (monster ? MonsterOutfits : Outfits)[outfit];
-  const palette = new Array<number>(PALETTE_SIZE).fill(0);
-  palette[Slot.Skin - 1] = skinRgb;
-  palette[Slot.SkinShade - 1] = shade(skinRgb);
-  palette[Slot.Outfit - 1] = outfitRgb;
-  palette[Slot.OutfitShade - 1] = shade(outfitRgb);
-  palette[Slot.Accent - 1] = Accents[accent];
-  palette[Slot.Eye - 1] = glow ? GlowColours[glowColour] : 0x17181c;
-  palette[Slot.Hair - 1] = Hairs[hair];
-  palette[Slot.Hat - 1] = Accents[(accent + 5) % Accents.length];
-  palette[Slot.Pants - 1] = PantsColours[pants];
-  palette[Slot.Shoes - 1] = ShoeColours[shoes];
-  palette[Slot.Mouth - 1] = 0x8d3b3b;
-  palette[Slot.Glow - 1] = GlowColours[glowColour];
-  palette[Slot.Cheek - 1] = 0xff8a8a;
-  palette[Slot.Metal - 1] = 0xffc83d;
-  palette[Slot.White - 1] = 0xe7e8e5;
+  const palette = buildPalette((monster ? MonsterSkins : Skins)[skin], (monster ? MonsterOutfits : Outfits)[outfit],
+    accent, hair, pants, shoes, glow, glowColour);
 
   const s = size, h = size * 2;
   const v = new Uint8Array(s * s * h);

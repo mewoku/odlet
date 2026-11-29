@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Ronriku.Domain;
 using Ronriku.Domain.Adventure;
 using Ronriku.Domain.Arcade;
 using Ronriku.Domain.Daily;
@@ -14,7 +15,7 @@ using UnityEngine.UIElements;
 namespace Ronriku.Presentation.Screens
 {
     /// <summary>
-    /// Adventure map: world tabs, a winding path of 12 levels (boss on top), the player's avatar walking
+    /// Adventure map: world tabs, a scattered path of 12 levels (boss on top), the player's avatar walking
     /// between nodes, guardian monsters, and floating shards to tap. Tapping a node walks there and opens
     /// the encounter card; FIGHT starts the level.
     /// </summary>
@@ -22,11 +23,15 @@ namespace Ronriku.Presentation.Screens
     {
         private const float NodeSize = 52f;
         private const float BossSize = 68f;
-        private const float RowHeight = 96f;
-        private static readonly float[] Wiggle = { 0f, -0.28f, -0.1f, 0.22f, 0.3f, 0.05f, -0.25f, -0.3f, 0f, 0.26f, 0.2f, 0f };
+        private const float RowHeight = 112f;
+        /// <summary>Furthest a node sits from the centre, as a fraction of the map width.</summary>
+        private const float Spread = 0.37f;
+        /// <summary>Least sideways distance between neighbouring nodes, as a fraction of the map width.</summary>
+        private const float MinStep = 0.26f;
+        private const int RowJitter = 16;
 
         private readonly PlayerProfile _profile;
-        private readonly Figure _avatarFigure;
+        private readonly Character _avatarFigure;
         private readonly Action<int, int> _play;
         private readonly Func<bool> _collectShard;
         private readonly VisualElement _mapHost;
@@ -35,6 +40,7 @@ namespace Ronriku.Presentation.Screens
         private readonly Label _worldStars;
         private readonly List<Button> _worldChips = new List<Button>();
         private ScrollView _scroll;
+        private WorldBackdrop _backdrop;
         private VisualElement _canvas;
         private VoxelView _walker;
         private Vector2[] _nodes;
@@ -45,8 +51,12 @@ namespace Ronriku.Presentation.Screens
         /// <summary>World shown last this session; -1 opens the player's current world.</summary>
         public static int LastWorld = -1;
 
-        public PlayMapScreen(PlayerProfile profile, Figure avatar, Action<int, int> play, Func<bool> collectShard)
+        private readonly Action<Palette> _tint;
+
+        public PlayMapScreen(PlayerProfile profile, Character avatar, Action<int, int> play, Func<bool> collectShard,
+            Action<Palette> tint = null)
         {
+            _tint = tint;
             _profile = profile;
             _avatarFigure = avatar;
             _play = play;
@@ -116,6 +126,7 @@ namespace Ronriku.Presentation.Screens
             _world = world;
             LastWorld = world;
             Palette palette = WorldPalette(world);
+            _tint?.Invoke(palette);
             for (int w = 0; w < _worldChips.Count; w++)
             {
                 bool unlocked = WorldUnlocked(w);
@@ -142,22 +153,25 @@ namespace Ronriku.Presentation.Screens
             _scroll.mode = ScrollViewMode.Vertical;
             _mapHost.Add(_scroll);
 
-            float height = RowHeight * LevelDef.LevelsPerWorld + 80f;
+            float height = RowHeight * LevelDef.LevelsPerWorld + 96f;
             _canvas = new VisualElement { name = "map-canvas" };
             _canvas.style.height = height;
             _scroll.Add(_canvas);
+
+            _backdrop = new WorldBackdrop(_world, palette);
+            _backdrop.style.position = Position.Absolute;
+            _backdrop.style.left = _backdrop.style.right = _backdrop.style.top = _backdrop.style.bottom = 0;
+            _canvas.Add(_backdrop);
 
             var path = new MapPathElement(palette);
             path.style.position = Position.Absolute;
             path.style.left = path.style.right = path.style.top = path.style.bottom = 0;
             _canvas.Add(path);
 
-            _nodes = new Vector2[LevelDef.LevelsPerWorld];
+            _nodes = Scatter(_world, height);
             int current = -1;
             for (int i = 0; i < LevelDef.LevelsPerWorld; i++)
             {
-                float y = height - 60f - i * RowHeight;
-                _nodes[i] = new Vector2(Wiggle[i], y);
                 if (current < 0 && AdventureProgress.IsUnlocked(_profile, _world, i) && !AdventureProgress.IsCleared(_profile, _world, i))
                     current = i;
             }
@@ -165,6 +179,31 @@ namespace Ronriku.Presentation.Screens
             _walkerIndex = current;
 
             _canvas.RegisterCallback<GeometryChangedEvent>(_ => Layout(path, palette));
+        }
+
+        /// <summary>
+        /// Node positions (x as an offset from the centre in map widths, y in dp). They look random but are
+        /// seeded by the world, so each map keeps its shape between visits.
+        /// </summary>
+        private static Vector2[] Scatter(int world, float height)
+        {
+            var random = new DeterministicRandom(0x4D4150UL * 31UL + (ulong)world);
+            // The first draws of nearby seeds look alike.
+            for (int i = 0; i < 8; i++) random.NextInt(2);
+            var nodes = new Vector2[LevelDef.LevelsPerWorld];
+            float previous = 0f;
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                // Pick from what is left of [-Spread, Spread] after cutting out the previous node's column.
+                float left = Mathf.Max(0f, previous - MinStep + Spread);
+                float right = Mathf.Max(0f, Spread - previous - MinStep);
+                float pick = random.NextInt(10000) / 10000f * (left + right);
+                float x = pick < left ? -Spread + pick : previous + MinStep + (pick - left);
+                float y = height - 72f - i * RowHeight + random.NextInt(RowJitter * 2 + 1) - RowJitter;
+                nodes[i] = new Vector2(x, y);
+                previous = x;
+            }
+            return nodes;
         }
 
         private bool _laidOut;
@@ -183,18 +222,25 @@ namespace Ronriku.Presentation.Screens
                 _canvas.Add(Node(i, points[i], palette));
             }
             path.SetPoints(points, cleared);
+            _backdrop.KeepClear(points);
 
             // Shards float in the gap between two rows, to the side away from the path, so they never sit on a
             // level node (a shard on top of a node swallowed the tap meant for the level).
-            var used = new HashSet<(int, int)>();
+            var used = new HashSet<int>();
             for (int s = 0; s < 3; s++)
             {
                 int row = Mathf.Min(_walkerIndex + 1 + s, points.Length - 2);
                 Vector2 a = points[row], b = points[row + 1];
-                float pathX = (a.x + b.x) * 0.5f;
-                int side = pathX < width * 0.5f ? 1 : -1;
-                if (!used.Add((row, side)) && !used.Add((row, side = -side))) continue;
-                float x = Mathf.Clamp(pathX + side * width * 0.3f, 26f, width - 26f);
+                if (!used.Add(row)) continue;
+                // Whichever of three columns is furthest from both neighbouring nodes.
+                float x = 26f, clearance = -1f;
+                foreach (float column in new[] { 26f, width * 0.5f, width - 26f })
+                {
+                    float gap = Mathf.Min(Mathf.Abs(column - a.x), Mathf.Abs(column - b.x));
+                    if (gap <= clearance) continue;
+                    x = column;
+                    clearance = gap;
+                }
                 _canvas.Add(FloatingShard(new Vector2(x - 18f, (a.y + b.y) * 0.5f - 18f), s));
             }
 
@@ -224,6 +270,7 @@ namespace Ronriku.Presentation.Screens
             node.style.width = node.style.height = size;
             node.style.alignItems = Align.Center;
             node.style.justifyContent = Justify.Center;
+            node.Add(new NodeOrnament(_world, boss, unlocked, size));
             Color accent = boss ? RonrikuTheme.Red : palette.Accent;
             node.style.backgroundColor = unlocked ? RonrikuTheme.WithAlpha(RonrikuTheme.Surface2, 0.95f) : RonrikuTheme.WithAlpha(RonrikuTheme.Surface, 0.7f);
             UiFactory.SetBorder(node, boss ? 3 : 2, record != null ? accent : unlocked ? Color.Lerp(accent, Color.white, 0.2f) : RonrikuTheme.Line);

@@ -1,13 +1,60 @@
 # ODLET
 
-**Odlet** ([odlet.xyz](https://odlet.xyz)) is a pixel-art reasoning game for Android / Solana Seeker and the browser. Walk an adventure map of voxel monsters you defeat with puzzles, play the three-trial DAILY (Pattern → Shadow → Link), raid weekly bosses, and collect MagicaVoxel-style voxel figures bought with in-game shards.
+**A pixel-art reasoning game.** Walk a map of voxel monsters you beat with puzzles, play one Daily a day, raid weekly
+bosses and collect little voxel figures. Android / Solana Seeker and the browser.
 
-- **Client**: Unity 6000.6 (Android + WebGL), UI Toolkit, pixelated 3D voxel renderer, offline-first.
-- **Backend**: Supabase (Postgres + RLS + RPCs); the server replays submitted answers instead of trusting "solved" flags.
-- **Core**: `packages/core`, a bit-for-bit TypeScript port of the C# domain (puzzles, figures, levels, shop, bosses).
-- **Website**: `web/`, Next.js site with the WebGL game, marketplace, leaderboards, friends, devnet SOL raid entry and a Daily challenge Blink.
+**Play:** [odlet.xyz](https://odlet.xyz) · **Status:** [docs/STATE.md](docs/STATE.md) · **Design:** [docs/PLAN_V2.md](docs/PLAN_V2.md), [docs/PLAN_V3.md](docs/PLAN_V3.md), [brand.md](brand.md)
 
-Status, verification and open items: [docs/STATE.md](docs/STATE.md). Architecture and contracts: [docs/PLAN_V2.md](docs/PLAN_V2.md). Risks: [docs/RISKS.md](docs/RISKS.md).
+<p>
+  <img src="docs/media/map.png" width="200" alt="Adventure map, Grove world">
+  <img src="docs/media/daily.png" width="200" alt="Daily screen playing a Shadow puzzle">
+  <img src="docs/media/shop.png" width="200" alt="Figure shop">
+  <img src="docs/media/bosses.png" width="200" alt="Boss raids">
+</p>
+
+## The game
+
+| Tab | What you do |
+|---|---|
+| **PLAY** | Five worlds (Lab, Prism, Ember, Grove, Frost) of 12 levels each. Every level is an arcade mode: battles decided by puzzle cards (the first big card of each fight is a CHECKMATE from a real game), a Balatro-style rune hand, ice dash and a beat crawl. A boss closes each world. |
+| **DAILY** | One run a day, the same for everyone: Pattern, Shadow, Link. Rated, with a streak and a shareable result. |
+| **BOSSES** | Three weekly raids of chained trials against the clock. |
+| **SHOP** | Six figures a day, bought with shards. Swipe through them on their own scenery. |
+| **ME** | Avatar, collection, rating, friends and leaderboards when online, settings. |
+
+The server replays every submitted answer and never trusts a "solved" flag. Shards, rating and ownership are
+server-authoritative; the game plays offline and syncs when it can.
+
+## Figures
+
+Every figure is a little voxel person in a 3×3, 4×4 or 5×5 tier, twice as tall, with a 15-colour palette
+(`RF1` encoding, [PLAN_V2 §5](docs/PLAN_V2.md)). They come from two places:
+
+- **Generated**: `FigureGenerator` rolls skin, outfit, hair, headwear, eyes and accessories from a seed.
+- **Forged**: parts drawn in MagicaVoxel and checked against rules taken from the generated figures (same silhouette,
+  fixed cells per slot, the generator's face positions, mirror symmetry, palette roles). Five themed sets and six
+  hand-picked Legendaries. See [tools/figure-forge](tools/figure-forge/README.md) and
+  [docs/CHARACTER_FORGE.md](docs/CHARACTER_FORGE.md).
+
+<img src="docs/media/figures.png" width="640" alt="Generated figures (top) and forged figures (bottom)">
+
+## Repository
+
+| Path | What |
+|---|---|
+| `client/` | Unity 6000.6.5f1 game (UI Toolkit, pixelated 3D voxel renderer). Code in `Assets/Ronriku/Scripts/{Domain,Application,Infrastructure,Presentation,Composition}` |
+| `packages/core` | `@ronriku/core`: bit-for-bit TypeScript port of the C# domain, checked against fixtures exported from C# |
+| `backend/` | Supabase: migrations, RPCs, the `wallet-link` edge function, the content publisher, vitest and pgTAP tests |
+| `web/` | Next.js 15 site: the WebGL game at `/play`, web Daily, market, ranks, friends, devnet SOL raid entry, Daily Blink |
+| `programs/odlet-challenge` | Native Rust Solana program behind the Daily challenge Blink |
+| `tools/figure-forge` | Validates MagicaVoxel parts and generates the forged-figure catalogue |
+| `tools/mate-puzzles` | Mines, verifies and generates the CHECKMATE puzzle bank |
+| `deploy/` | Docker self-hosting; `deploy/prod` is the live stack |
+| `store/`, `marketing/` | Store listings and release checklist; Remotion video |
+
+The domain (`Domain/`) is Unity-free deterministic C#. Any change to puzzle, figure, level, shop or boss logic is mirrored
+in `packages/core` and the fixtures are regenerated. Product name ODLET, formerly RONRIKU: code identifiers keep the old
+name.
 
 ## Dev3pack Global Hackathon (27–29 November 2026)
 
@@ -27,7 +74,7 @@ Odlet is an existing project. This section separates what was built before the h
 
 Try it: <https://odlet.io/challenge> (wallet on devnet). The live site currently runs an earlier version of the Blink that signs a devnet memo; the program-backed version in this source goes live once the program is deployed.
 
-Live status: odlet.io runs the 29 October build plus the Blink. The marketplace and SOL raid entry are closed there ("coming soon"), and the 2 November removal of NFT minting is in this source but not yet deployed.
+Live status: the site runs the 29 November build (this source), including the Blink. The marketplace and SOL raid entry stay closed there ("coming soon").
 
 ## Fresh clone
 
@@ -35,45 +82,54 @@ Requirements: Unity **6000.6.5f1** with Android + WebGL modules, Node 24, pnpm 9
 
 ```bash
 pnpm install
-pnpm build:core                      # web consumes @ronriku/core from dist/
+pnpm build:core                      # web and backend consume @ronriku/core from dist/
+```
 
-# Backend (local)
+Backend (local Supabase):
+
+```bash
 cd backend
 npx supabase start
 npx supabase db reset
-pnpm publish:content                 # answer keys, shop shelf, bosses — required after every reset
-cd ..
-
-# Website
-cp web/.env.example web/.env.local   # fill from `npx supabase status -o env` (in backend/)
-pnpm --filter web create-mint-authority   # server mint authority (needs no SOL) + payment recipient into web/.env.local
+pnpm publish:content                 # answer keys, shop shelf, bosses; required after every reset
 ```
 
-Unity (open `client/`):
-
-1. Menu **RONRIKU → Setup Fonts** (once; creates static pixel-font atlases).
-2. **RONRIKU → Build WebGL (Website)** → `web/public/unity/` (git-ignored).
-3. **RONRIKU → Build Android (Release)** → `Builds/Android/ODLET.apk`. Set `RONRIKU_KEYSTORE`, `RONRIKU_KEYSTORE_PASS`, `RONRIKU_KEY_ALIAS`, `RONRIKU_KEY_PASS` for a store-signed build; otherwise it is debug-signed.
+Website:
 
 ```bash
+cp web/.env.example web/.env.local   # fill from `npx supabase status -o env` (in backend/)
 pnpm --filter web build && pnpm --filter web start    # http://localhost:3000, game at /play
 ```
 
+Unity: open `client/`, then in the **RONRIKU** menu:
+
+1. **Setup Fonts** (once).
+2. **Build WebGL (Website)**, writes `web/public/unity/` (git-ignored).
+3. **Build Android (Release)**, writes `Builds/Android/ODLET.apk`. Set `RONRIKU_KEYSTORE`, `RONRIKU_KEYSTORE_PASS`,
+   `RONRIKU_KEY_ALIAS` and `RONRIKU_KEY_PASS` for a store-signed build; otherwise it is debug-signed.
+
 On a phone, `adb reverse tcp:54321 tcp:54321` lets the APK reach the local backend.
-
-Self-hosting (Docker: Next.js + Caddy + Supabase on one origin, local or a VPS): [deploy/README.md](deploy/README.md).
-
-SOL payments (raid entry on devnet) go to `NEXT_PUBLIC_PAYMENT_RECIPIENT`. Each payment is one transaction the server prepares and partially signs (payment + memo); the buyer's wallet signs, pays the fee, and sends it. Figures are game items, not NFTs: every rarity, Legendary included, is bought with shards.
 
 ## Tests
 
 ```bash
-pnpm test:core                                 # 352 fixture tests vs C# exports
-(cd backend && pnpm test && npx supabase test db)   # integration + pgTAP
-pnpm --filter web test                         # web unit tests
+pnpm test:core                                       # fixture tests against the C# exports
+(cd backend && pnpm test && npx supabase test db)    # integration + pgTAP (needs the local backend)
+pnpm --filter web test                               # web unit tests
+node tools/figure-forge/forge.mjs --check            # figure parts follow the rules, catalogue up to date
 ```
 
-Unity (editor open, via the Unity CLI): `unity command run_tests --mode EditMode`; PlayMode categories `Uncategorized`, `Online` (needs local backend) and `Capture` (writes `docs/evidence/`).
+Unity: `unity command run_tests --mode EditMode` with the editor open, or `scripts/unity-test.ps1`. PlayMode categories
+`Uncategorized`, `Online` (needs the local backend) and `Capture` (writes `docs/evidence/`).
+
+## Deploy
+
+- Live stack (shared server, one gateway port behind host nginx and Cloudflare): [deploy/prod/README.md](deploy/prod/README.md).
+- Self-hosting with Docker (Next.js + Caddy + Supabase on one origin, local or a VPS): [deploy/README.md](deploy/README.md).
+
+SOL payments (raid entry on devnet) go to `NEXT_PUBLIC_PAYMENT_RECIPIENT`. Each payment is one transaction the server
+prepares and partially signs; the buyer's wallet signs, pays the fee and sends it. Figures are game items, not NFTs: every
+rarity, Legendary included, is bought with shards.
 
 ## License
 

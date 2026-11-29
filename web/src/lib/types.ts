@@ -1,9 +1,14 @@
 export type Rarity = "Common" | "Rare" | "Epic" | "Legendary";
-export type Tier = 3 | 4 | 5;
+/** 3-5: generated voxel figures (size S, 2S tall). 6: a forged character, which is a 5x5 figure too. */
+export type Tier = 3 | 4 | 5 | 6;
 export type Currency = "shards" | "sol";
 
 export const RARITIES: readonly Rarity[] = ["Common", "Rare", "Epic", "Legendary"] as const;
-export const TIERS: readonly Tier[] = [3, 4, 5] as const;
+export const TIERS: readonly Tier[] = [3, 4, 5, 6] as const;
+
+export function tierLabel(tier: number): string {
+  return tier === 6 ? "5×5" : `${tier}×${tier}`;
+}
 
 /** Shape of packages/core/fixtures/figures.json entries (used for demo data). */
 export interface FigureFixture {

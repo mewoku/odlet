@@ -129,7 +129,7 @@ namespace Ronriku.Presentation.Screens
 
         private VisualElement CollectionCard(OwnedFigure owned)
         {
-            Figure figure = ShopCatalogue.Build(owned);
+            Character figure = ShopCatalogue.Build(owned);
             bool equipped = _profile.Avatar == owned;
             Color rarity = ShopScreen.RarityColour(figure.Rarity);
             var card = UiFactory.Panel(equipped ? RonrikuTheme.Forest.Accent : RonrikuTheme.WithAlpha(rarity, 0.5f));
@@ -144,7 +144,8 @@ namespace Ronriku.Presentation.Screens
             view.style.width = view.style.height = 76;
             card.Add(view);
             card.Add(UiFactory.Heading(figure.Name, 9, RonrikuTheme.Text));
-            card.Add(UiFactory.Label(equipped ? "EQUIPPED" : $"{figure.Rarity.ToString().ToUpperInvariant()} {owned.size}×{owned.size}", 9,
+            string kind = $" {figure.Body.Size}×{figure.Body.Size}";
+            card.Add(UiFactory.Label(equipped ? "EQUIPPED" : $"{figure.Rarity.ToString().ToUpperInvariant()}{kind}", 9,
                 equipped ? RonrikuTheme.Forest.Accent : rarity));
             card.RegisterCallback<ClickEvent>(_ =>
             {

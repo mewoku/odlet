@@ -1,0 +1,10 @@
+{
+  "name": "figure-forge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "forge": "node forge.mjs",
+    "check": "node forge.mjs --check",
+    "drafts": "node make-drafts.mjs"
+  }
+}

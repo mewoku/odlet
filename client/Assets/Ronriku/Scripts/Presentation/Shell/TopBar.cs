@@ -13,7 +13,7 @@ namespace Ronriku.Presentation.Shell
         public int Level;
         public int Rating;
         public int Shards;
-        public Figure Avatar;
+        public Character Avatar;
         public string AvatarKey;
         public bool Online;
     }

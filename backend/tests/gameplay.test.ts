@@ -1,4 +1,4 @@
-import { dailyPlan, levelDef } from "@ronriku/core";
+import { FORGE_FIRST_DAY, dailyPlan, levelDef, shopShelf } from "@ronriku/core";
 import { describe, expect, it } from "vitest";
 import { admin, anon, answerFor, dailyOutcomes, newPlayer, rpc, rpcError, setShards, shards, today, type Player } from "./helpers.ts";
 
@@ -210,6 +210,19 @@ describe("shop", () => {
     expect(await rpcError(p.db, "buy_figure_shards", { p_item: item.item_id })).toMatch(/already_owned/);
     expect(await shards(p.id)).toBe(5000 - item.price_shards);
     expect(await rpcError(p.db, "buy_figure_shards", { p_item: "fig-1-3" })).toMatch(/unknown_item/);
+  });
+
+  it("publishes today's shelf under the current rules, and stores forged characters as 5x5 figures of tier 6", async () => {
+    const { data: shelf } = await admin.from("shop_shelf").select("item_id, tier, encoding").eq("day", today()).order("slot");
+    expect(shelf!.map((s) => s.item_id)).toEqual(shopShelf(today()).map((i) => i.id));
+    expect(shelf!.some((s) => s.tier === 6)).toBe(today() >= FORGE_FIRST_DAY);
+    for (const s of shelf!) if (s.tier === 6) expect(s.encoding).toMatch(/^RF1\.5\./);
+    const row = { seed: "1", rarity: "Common", name: "TEST", source: "admin" };
+    const forged = shopShelf(FORGE_FIRST_DAY)[2]!.figure.encode();
+    for (const bad of [{ tier: 6, encoding: "RF1.3.x.y" }, { tier: 4, encoding: forged }, { tier: 7, encoding: forged }]) {
+      const { error } = await admin.from("figures").insert({ ...row, ...bad });
+      expect(error?.message).toMatch(/check constraint/);
+    }
   });
 });
 

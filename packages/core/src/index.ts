@@ -1,6 +1,7 @@
 export * from "./rng.js";
 export * from "./figures/figure.js";
 export * from "./figures/generator.js";
+export * from "./figures/forge.js";
 export * from "./figures/raster.js";
 export * from "./daily/index.js";
 export * from "./puzzles/types.js";

@@ -60,24 +60,8 @@ namespace Ronriku.Domain.Figures
             int glowColour = r.NextInt(4);
             string name = Syllables[r.NextInt(16)] + Syllables[r.NextInt(16)] + Syllables[r.NextInt(16)];
 
-            uint skinRgb = (monster ? MonsterSkins : Skins)[skin];
-            uint outfitRgb = (monster ? MonsterOutfits : Outfits)[outfit];
-            var palette = new uint[Figure.PaletteSize];
-            palette[Skin - 1] = skinRgb;
-            palette[SkinShade - 1] = Shade(skinRgb);
-            palette[Outfit - 1] = outfitRgb;
-            palette[OutfitShade - 1] = Shade(outfitRgb);
-            palette[Accent - 1] = Accents[accent];
-            palette[Eye - 1] = glow ? GlowColours[glowColour] : 0x17181C;
-            palette[Hair - 1] = Hairs[hair];
-            palette[Hat - 1] = Accents[(accent + 5) % Accents.Length];
-            palette[Pants - 1] = PantsColours[pants];
-            palette[Shoes - 1] = ShoeColours[shoes];
-            palette[Mouth - 1] = 0x8D3B3B;
-            palette[Glow - 1] = GlowColours[glowColour];
-            palette[Cheek - 1] = 0xFF8A8A;
-            palette[Metal - 1] = 0xFFC83D;
-            palette[White - 1] = 0xE7E8E5;
+            uint[] palette = BuildPalette((monster ? MonsterSkins : Skins)[skin], (monster ? MonsterOutfits : Outfits)[outfit],
+                accent, hair, pants, shoes, glow, glowColour);
 
             int s = size, h = size * 2;
             var v = new byte[s * s * h];
@@ -224,6 +208,29 @@ namespace Ronriku.Domain.Figures
 
             var traits = new FigureTraits(skin, outfit, accent, hair, pants, shoes, headwear, eyes, outfitStyle, accessory, glow);
             return new Figure(size, palette, v, name, rarity, traits);
+        }
+
+        /// <summary>The 15-colour figure palette from trait picks. Generated and forged figures share it.</summary>
+        public static uint[] BuildPalette(uint skinRgb, uint outfitRgb, int accent, int hair, int pants, int shoes, bool glowEyes,
+            int glowColour)
+        {
+            var palette = new uint[Figure.PaletteSize];
+            palette[Skin - 1] = skinRgb;
+            palette[SkinShade - 1] = Shade(skinRgb);
+            palette[Outfit - 1] = outfitRgb;
+            palette[OutfitShade - 1] = Shade(outfitRgb);
+            palette[Accent - 1] = Accents[accent];
+            palette[Eye - 1] = glowEyes ? GlowColours[glowColour] : 0x17181C;
+            palette[Hair - 1] = Hairs[hair];
+            palette[Hat - 1] = Accents[(accent + 5) % Accents.Length];
+            palette[Pants - 1] = PantsColours[pants];
+            palette[Shoes - 1] = ShoeColours[shoes];
+            palette[Mouth - 1] = 0x8D3B3B;
+            palette[Glow - 1] = GlowColours[glowColour];
+            palette[Cheek - 1] = 0xFF8A8A;
+            palette[Metal - 1] = 0xFFC83D;
+            palette[White - 1] = 0xE7E8E5;
+            return palette;
         }
 
         /// <summary>Each channel × 3/4 (integer).</summary>

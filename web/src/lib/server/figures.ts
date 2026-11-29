@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Figure, generateFigure, type FigureTraits } from "@ronriku/core";
+import { Figure, generateFigure, shopItem, type FigureTraits } from "@ronriku/core";
 import { renderFigurePng } from "@ronriku/core/render";
 import { findDemoFigure } from "../demo/data";
 import { getAnonServerSupabase, getServiceSupabase } from "../supabase/server";
@@ -11,9 +11,9 @@ export async function resolveFigure(id: string): Promise<FigureRecord | null> {
   if (id.startsWith("demo-")) {
     const demo = findDemoFigure(id);
     if (demo) return demo;
-    const m = /^demo-(\d+)-([345])$/.exec(id);
+    const m = /^demo-(\d+)-([3-6])$/.exec(id);
     if (!m) return null;
-    const f = generateFigure(BigInt.asUintN(64, BigInt(m[1]!)), Number(m[2]));
+    const f = shopItem(BigInt.asUintN(64, BigInt(m[1]!)), Number(m[2])).figure;
     return { id, seed: m[1]!, tier: Number(m[2]) as Tier, encoding: f.encode(), rarity: f.rarity, name: f.name, ownerId: null, mintAddress: null, createdAt: null };
   }
   const client = getAnonServerSupabase() ?? getServiceSupabase();
@@ -33,7 +33,7 @@ export async function resolveFigure(id: string): Promise<FigureRecord | null> {
   };
 }
 
-/** Traits are not part of RF1; regenerate from (seed, tier) and only trust them if the encoding matches. */
+/** Traits are not part of RF1; regenerate from (seed, tier) and only trust them if the encoding matches. Forged characters have none. */
 export function traitsFor(fig: FigureRecord): FigureTraits | null {
   try {
     const regenerated = generateFigure(BigInt.asUintN(64, BigInt(fig.seed)), fig.tier);
@@ -48,7 +48,7 @@ export function renderPng(encoding: string, size = 256): Buffer {
 }
 
 /** Finds a fresh random seed whose generated figure has the requested rarity. */
-export function generateWithRarity(tier: Tier, rarity: Rarity, maxTries = 20_000): { seed: bigint; figure: Figure } {
+export function generateWithRarity(tier: Exclude<Tier, 6>, rarity: Rarity, maxTries = 20_000): { seed: bigint; figure: Figure } {
   const buf = new BigUint64Array(1);
   for (let i = 0; i < maxTries; i++) {
     crypto.getRandomValues(buf);

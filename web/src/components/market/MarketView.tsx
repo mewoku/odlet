@@ -14,7 +14,7 @@ import { BackendUnavailableError, buyFigureWithShards, buyListing, fetchListings
 import { formatPrice, formatShards } from "@/lib/economy";
 import { useAsync } from "@/lib/hooks";
 import type { ShelfItem } from "@/lib/shelf";
-import { RARITIES, TIERS, type FigureRecord, type Listing, type Rarity, type Tier } from "@/lib/types";
+import { RARITIES, TIERS, type FigureRecord, type Listing, type Rarity, type Tier, tierLabel } from "@/lib/types";
 
 type Tab = "shelf" | "listings";
 
@@ -114,7 +114,7 @@ function DailyShelf() {
               footer={
                 <div className="flex flex-col gap-2">
                   <span className="font-label text-[12px] text-muted">
-                    {s.tier}×{s.tier} · SLOT {s.slot + 1}
+                    {tierLabel(s.tier)} · SLOT {s.slot + 1}
                   </span>
                   {action(s)}
                 </div>
@@ -170,7 +170,7 @@ function Listings() {
             </button>
             {TIERS.map((t) => (
               <button key={t} className={chip(tier === t)} style={tier === t ? { ["--pb" as string]: "var(--accent)" } : undefined} onClick={() => setTier(t)} aria-pressed={tier === t}>
-                {t}×{t}
+                {tierLabel(t)}
               </button>
             ))}
           </div>

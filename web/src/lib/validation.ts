@@ -19,7 +19,7 @@ export const txSignatureSchema = z.string().min(64).max(88).regex(BASE58, "Must 
 export const uuidSchema = z.uuid();
 
 /** Figure ids: real uuids from the `figures` table, or `demo-<seed>-<tier>` for demo fixtures. */
-export const figureIdSchema = z.union([uuidSchema, z.string().regex(/^demo-\d{1,19}-[345]$/)]);
+export const figureIdSchema = z.union([uuidSchema, z.string().regex(/^demo-\d{1,19}-[3-6]$/)]);
 
 export const handleSchema = z
   .string()

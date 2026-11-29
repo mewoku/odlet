@@ -25,12 +25,14 @@ namespace Ronriku.Presentation.Screens
             Add(scroll);
 
             var header = UiFactory.Row();
-            header.style.height = 44;
-            var title = UiFactory.Heading("BOSS RAIDS", 20, RonrikuTheme.Boss.Accent);
+            header.style.height = 64;
+            header.style.marginBottom = 8;
+            var title = UiFactory.Heading("BOSS RAIDS", 30, RonrikuTheme.Boss.Accent);
             title.style.flexGrow = 1;
             title.style.unityTextAlign = TextAnchor.MiddleLeft;
             header.Add(title);
-            var timer = UiFactory.Label(string.Empty, 11, RonrikuTheme.Muted);
+            var timer = UiFactory.Heading(string.Empty, 18, RonrikuTheme.Text);
+            timer.name = "boss-timer";
             header.Add(timer);
             void Tick()
             {
@@ -40,10 +42,6 @@ namespace Ronriku.Presentation.Screens
             Tick();
             timer.schedule.Execute(Tick).Every(30000);
             scroll.Add(header);
-            var sub = UiFactory.Paragraph("Three chained trials. Beat the timer, take the loot.", 12, RonrikuTheme.Muted);
-            sub.style.unityTextAlign = TextAnchor.MiddleLeft;
-            sub.style.marginBottom = 10;
-            scroll.Add(sub);
 
             string[] tiers = { "HUNTER", "ELITE", "APEX" };
             foreach (BossEvent boss in bosses)

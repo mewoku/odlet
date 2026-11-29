@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Figure } from "@ronriku/core";
+import { Figure, generateForgeFigure } from "@ronriku/core";
 import { decodeRf1, filledCount, Rf1FormatError } from "./rf1";
 import { buildVoxelMesh, countVisibleFaces } from "./voxelMesh";
 
@@ -107,5 +107,15 @@ describe("voxel mesh", () => {
       const cross = [u[1]! * w[2]! - u[2]! * w[1]!, u[2]! * w[0]! - u[0]! * w[2]!, u[0]! * w[1]! - u[1]! * w[0]!];
       expect(cross.reduce((s, v, k) => s + v * n[k]!, 0)).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("forged characters", () => {
+  it("are RF1 figures the viewer already draws", () => {
+    const character = generateForgeFigure(7919n);
+    const grid = decodeRf1(character.encode());
+    expect([grid.size, grid.height]).toEqual([5, 10]);
+    expect(filledCount(grid)).toBe(character.filledCount);
+    expect(buildVoxelMesh(grid).faceCount).toBeGreaterThan(50);
   });
 });

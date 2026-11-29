@@ -596,7 +596,7 @@ namespace Ronriku.Presentation.Arcade
         public VisualElement Monster => _monsterSlot;
         public VisualElement Hero => _heroSlot;
 
-        public Arena(Figure hero, Figure monster, Palette palette, float height = 170f)
+        public Arena(Character hero, Figure monster, Palette palette, float height = 170f)
         {
             style.height = height;
             style.flexShrink = 0;
@@ -620,7 +620,7 @@ namespace Ronriku.Presentation.Arcade
             Add(_monsterSlot);
         }
 
-        private static VisualElement Slot(Figure figure, float size, float spin)
+        private static VisualElement Slot(Character figure, float size, float spin)
         {
             var slot = new VisualElement();
             slot.style.width = slot.style.height = size;

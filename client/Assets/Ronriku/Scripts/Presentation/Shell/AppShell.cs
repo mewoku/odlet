@@ -25,6 +25,7 @@ namespace Ronriku.Presentation.Shell
         };
 
         private readonly AmbientLayer _ambient;
+        private readonly VisualElement _backdrop;
         private readonly VisualElement _chrome;
         private readonly VisualElement _content;
         private readonly VisualElement _fullscreen;
@@ -39,6 +40,12 @@ namespace Ronriku.Presentation.Shell
         public bool InFullscreen => _fullscreen.style.display == DisplayStyle.Flex;
         public TopBar TopBar => _topBar;
 
+        /// <summary>Full-window layer behind the chrome for the current tab's screen; emptied whenever the tab changes.</summary>
+        public VisualElement Backdrop => _backdrop;
+
+        /// <summary>Tints the ambient background, for screens with their own colour (each adventure world).</summary>
+        public void SetAmbient(Palette palette) => _ambient.SetPalette(palette);
+
         public AppShell(Func<AppTab, VisualElement> screenFactory, TopBar topBar)
         {
             _screenFactory = screenFactory;
@@ -48,6 +55,12 @@ namespace Ronriku.Presentation.Shell
 
             _ambient = new AmbientLayer(RonrikuTheme.Lab);
             Add(_ambient);
+
+            // A screen may paint the whole window behind the top and tab bars (the shop's scenery). Cleared per tab.
+            _backdrop = new VisualElement { name = "backdrop", pickingMode = PickingMode.Ignore };
+            _backdrop.style.position = Position.Absolute;
+            _backdrop.style.left = _backdrop.style.right = _backdrop.style.top = _backdrop.style.bottom = 0;
+            Add(_backdrop);
 
             _chrome = new VisualElement { name = "chrome" };
             _chrome.style.flexGrow = 1;
@@ -95,11 +108,13 @@ namespace Ronriku.Presentation.Shell
             CloseFullscreen();
             if (changed) _wipe.Play(Tabs[(int)tab].palette);
             _content.Clear();
+            _backdrop.Clear();
+            // Before the screen is built, so a screen may tint the ambient itself (the map does, per world).
+            Palette palette = Tabs[(int)tab].palette;
+            _ambient.SetPalette(palette);
             VisualElement screen = _screenFactory(tab);
             screen.style.flexGrow = 1;
             _content.Add(screen);
-            Palette palette = Tabs[(int)tab].palette;
-            _ambient.SetPalette(palette);
             foreach (var b in _tabButtons)
             {
                 bool active = b.tab == tab;
@@ -118,6 +133,7 @@ namespace Ronriku.Presentation.Shell
             _fullscreen.Add(screen);
             _fullscreen.style.display = DisplayStyle.Flex;
             _chrome.style.display = DisplayStyle.None;
+            _backdrop.style.display = DisplayStyle.None;
             _ambient.SetPalette(palette);
             _wipe.Play(palette);
             Feedback.Whoosh();
@@ -128,6 +144,7 @@ namespace Ronriku.Presentation.Shell
             _fullscreen.Clear();
             _fullscreen.style.display = DisplayStyle.None;
             _chrome.style.display = DisplayStyle.Flex;
+            _backdrop.style.display = DisplayStyle.Flex;
         }
 
         private VisualElement BuildTabBar()

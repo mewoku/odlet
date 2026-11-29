@@ -7,6 +7,7 @@ using Ronriku.Domain;
 using Ronriku.Domain.Daily;
 using Ronriku.Domain.Figures;
 using Ronriku.Domain.Puzzles;
+using Ronriku.Domain.Shop;
 using UnityEditor;
 using UnityEngine;
 
@@ -100,6 +101,8 @@ namespace Ronriku.Editor
             puzzles.Append("  \"logic\": [\n").Append(string.Join(",\n", rows)).Append("\n  ]\n}\n");
             File.WriteAllText(Path.Combine(dir, "puzzles.json"), puzzles.ToString());
 
+            ExportForge(dir);
+
             string voxDir = Path.Combine(dir, "vox");
             Directory.CreateDirectory(voxDir);
             for (ulong seed = 1; seed <= 6; seed++)
@@ -108,6 +111,32 @@ namespace Ronriku.Editor
 
             Debug.Log($"RONRIKU_FIXTURES_OK {dir}");
         }
+
+        /// <summary>Generator version 2: 400 random characters, every Legendary and the shelves around the switch.</summary>
+        private static void ExportForge(string dir)
+        {
+            var json = new StringBuilder($"{{\n  \"generatorVersion\": {ForgeGenerator.Version},\n  \"catalogue\": {ForgeCatalog.Version},\n  \"figures\": [\n");
+            var rows = new List<string>();
+            for (ulong seed = 1; seed <= 400; seed++)
+                rows.Add($"    {{ \"seed\": \"{seed * 7919UL}\", {Describe(ForgeGenerator.Generate(seed * 7919UL))} }}");
+            json.Append(string.Join(",\n", rows)).Append("\n  ],\n  \"legends\": [\n");
+            rows.Clear();
+            foreach (ForgeLegend l in ForgeCatalog.Legends) rows.Add($"    {{ {Describe(new ForgeFigure(l.Traits, l.Parts, l.Name))} }}");
+            json.Append(string.Join(",\n", rows)).Append("\n  ],\n  \"shelves\": [\n");
+            rows.Clear();
+            for (int day = ShopCatalogue.ForgeFirstDay - 2; day <= ShopCatalogue.ForgeFirstDay + 3; day++)
+            {
+                var items = new List<string>();
+                foreach (ShopItem item in ShopCatalogue.ForDay(day))
+                    items.Add($"{{ \"id\": \"{item.Id}\", \"price\": {item.PriceShards}, \"encoding\": \"{item.Figure.Encode()}\" }}");
+                rows.Add($"    {{ \"day\": {day}, \"items\": [{string.Join(", ", items)}] }}");
+            }
+            json.Append(string.Join(",\n", rows)).Append("\n  ]\n}\n");
+            File.WriteAllText(Path.Combine(dir, "forge.json"), json.ToString());
+        }
+
+        private static string Describe(ForgeFigure f) =>
+            $"\"name\": \"{f.Name}\", \"rarity\": \"{f.Rarity}\", \"recipe\": \"{f.Recipe}\", \"encoding\": \"{f.Encode()}\"";
 
         private static IEnumerable<string> Moves(IReadOnlyList<SpatialMove> moves)
         {

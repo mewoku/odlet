@@ -182,11 +182,12 @@ namespace Ronriku.Composition
                 case AppTab.Bosses:
                     return new BossesScreen(BossEvent.ForWeek(RuntimeConfig.UtcNow), _profile.shards, () => RuntimeConfig.UtcNow, StartBossEvent);
                 case AppTab.Shop:
-                    return new ShopScreen(_profile, ShopCatalogue.ForDay(Today), () => DailyCalendar.UntilReset(RuntimeConfig.UtcNow), BuyFigure);
+                    return new ShopScreen(_profile, ShopCatalogue.ForDay(Today), () => DailyCalendar.UntilReset(RuntimeConfig.UtcNow), BuyFigure,
+                        _shell.Backdrop);
                 case AppTab.Me:
                     return new MeScreen(_profile, Today, _haptics.Enabled, SetHaptics, EquipFigure, Online ? _online : null, DeleteAccount);
                 default:
-                    return new PlayMapScreen(_profile, ShopCatalogue.Build(_profile.Avatar), PlayLevel, CollectShard);
+                    return new PlayMapScreen(_profile, ShopCatalogue.Build(_profile.Avatar), PlayLevel, CollectShard, _shell.SetAmbient);
             }
         }
 
@@ -204,11 +205,8 @@ namespace Ronriku.Composition
                 DailyNumber = today,
                 Streak = _profile.DisplayStreak(today),
                 CompletedToday = _profile.HasCompleted(today),
-                LocalMode = !RuntimeConfig.Competitive,
-                PreviewCubes = preview.Cubes,
-                PreviewOrientation = preview.StartOrientation,
-                UntilReset = () => DailyCalendar.UntilReset(RuntimeConfig.UtcNow),
-                RewardShards = Economy.DailyReward(_profile.DisplayStreak(today) + 1)
+                Preview = preview,
+                UntilReset = () => DailyCalendar.UntilReset(RuntimeConfig.UtcNow)
             }, _haptics, BeginDaily);
         }
 
@@ -264,7 +262,7 @@ namespace Ronriku.Composition
                 Submit("purchase", () => _online.BuyFigure(item.Id));
                 Save();
                 _shell.TopBar.Refresh();
-                _analytics.Track("figure_bought", new Dictionary<string, string> { ["rarity"] = item.Figure.Rarity.ToString(), ["size"] = item.Size.ToString() });
+                _analytics.Track("figure_bought", new Dictionary<string, string> { ["rarity"] = item.Figure.Rarity.ToString(), ["size"] = item.Size.ToString(), ["catalogue"] = item.Figure is ForgeFigure ? ForgeCatalog.Version.ToString() : "0" });
             }
             return result;
         }
@@ -401,7 +399,7 @@ namespace Ronriku.Composition
             LevelMode mode = LevelModes.For(index);
             int heat = Adaptive.Heat(_profile, mode);
             Palette palette = def.IsBoss ? RonrikuTheme.Boss : RonrikuTheme.Worlds[world % RonrikuTheme.Worlds.Length];
-            Figure hero = ShopCatalogue.Build(_profile.Avatar);
+            Character hero = ShopCatalogue.Build(_profile.Avatar);
             Figure monster = def.Monster();
             string title = $"W{world + 1}  ·  {index + 1}  {LevelModes.Name(mode)}";
             Action<ArcadeResult> done = r => FinishArcadeLevel(world, index, mode, r, palette, monster);
@@ -454,7 +452,7 @@ namespace Ronriku.Composition
             }
         }
 
-        private BattleScreen Battle(BattleConfig config, Figure hero, Figure monster, Palette palette, string title, Action<ArcadeResult> done)
+        private BattleScreen Battle(BattleConfig config, Character hero, Figure monster, Palette palette, string title, Action<ArcadeResult> done)
         {
             var screen = new BattleScreen(config, hero, monster, palette, title, BackToMap, done);
             screen.ComboChanged += combo =>
@@ -465,7 +463,7 @@ namespace Ronriku.Composition
             return screen;
         }
 
-        private CardsScreen Cards(CardsConfig config, Figure hero, Figure monster, Palette palette, string title, Action<ArcadeResult> done)
+        private CardsScreen Cards(CardsConfig config, Character hero, Figure monster, Palette palette, string title, Action<ArcadeResult> done)
         {
             var screen = new CardsScreen(config, hero, monster, palette, title, BackToMap, done);
             screen.ScoreLanded += (total, _) =>

@@ -13,10 +13,12 @@ namespace Ronriku.Presentation.Voxels
     public sealed class VoxelView : VisualElement
     {
         public const int Layer = 31;
+        /// <summary>Camera elevation in degrees.</summary>
+        public const float Pitch = 28f;
         private static int _slots;
 
         private readonly int _resolution;
-        private Figure _figure;
+        private Character _figure;
         private Mesh _mesh;
         private bool _dirty = true;
         private GameObject _root;
@@ -33,8 +35,8 @@ namespace Ronriku.Presentation.Voxels
         private IVisualElementScheduledItem _tick;
 
         /// <param name="resolution">Render texture edge in pixels; lower = chunkier pixels.</param>
-        public VoxelView(Figure figure, int resolution = 96, float spinDegreesPerSecond = 24f, bool interactive = true)
-            : this(VoxelMeshBuilder.Build(figure), resolution, spinDegreesPerSecond, interactive)
+        public VoxelView(Character figure, int resolution = 96, float spinDegreesPerSecond = 24f, bool interactive = true)
+            : this(VoxelMeshBuilder.Build(figure.Body), resolution, spinDegreesPerSecond, interactive)
         {
             _figure = figure;
         }
@@ -57,11 +59,11 @@ namespace Ronriku.Presentation.Voxels
             }
         }
 
-        public void SetFigure(Figure figure)
+        public void SetFigure(Character figure)
         {
             if (_mesh != null) Object.Destroy(_mesh);
             _figure = figure;
-            _mesh = VoxelMeshBuilder.Build(figure);
+            _mesh = VoxelMeshBuilder.Build(figure.Body);
             if (_model != null)
             {
                 _model.GetComponent<MeshFilter>().sharedMesh = _mesh;
@@ -70,17 +72,43 @@ namespace Ronriku.Presentation.Voxels
             }
         }
 
+        /// <summary>Swaps the mesh but keeps the camera framing, for build-up animations. The view owns neither mesh.</summary>
+        public void SetMesh(Mesh mesh)
+        {
+            _mesh = mesh;
+            if (_model == null) return;
+            _model.GetComponent<MeshFilter>().sharedMesh = mesh;
+            _dirty = true;
+        }
+
         /// <summary>Little jump with squash, for tactile idle play.</summary>
-        public void Hop()
+        public void Hop() => Hop(true);
+
+        /// <param name="feedback">False for hops nobody asked for.</param>
+        public void Hop(bool feedback)
         {
             _hop = 1f;
-            Feedback.Tap();
+            if (feedback) Feedback.Tap();
+        }
+
+        /// <summary>
+        /// Where the model's front feet meet the ground, as a fraction of the view's height from the top. Callers use it to
+        /// stand a figure on a drawn ground line.
+        /// </summary>
+        public float GroundFraction
+        {
+            get
+            {
+                Framing(out Vector3 centre, out float size, out float footRadius);
+                float radians = Pitch * Mathf.Deg2Rad;
+                return 0.5f + (centre.y * Mathf.Cos(radians) + footRadius * Mathf.Sin(radians)) / (2f * size);
+            }
         }
 
         private void Create()
         {
             if (_root != null) return;
-            if (_mesh == null && _figure != null) _mesh = VoxelMeshBuilder.Build(_figure);
+            if (_mesh == null && _figure != null) _mesh = VoxelMeshBuilder.Build(_figure.Body);
             int slot = _slots++;
             _root = new GameObject("VoxelView") { hideFlags = HideFlags.HideAndDontSave, layer = Layer };
             _root.transform.position = new Vector3(10000f + slot * 100f, 10000f, 0f);
@@ -121,12 +149,25 @@ namespace Ronriku.Presentation.Voxels
 
         private void Frame()
         {
-            Bounds b = _mesh.bounds;
-            float radius = b.extents.magnitude;
-            Vector3 target = _root.transform.position + b.center;
-            _camera.transform.rotation = Quaternion.Euler(28f, 0f, 0f);
-            _camera.transform.position = target - _camera.transform.forward * (radius * 4f + 10f);
-            _camera.orthographicSize = radius * 1.08f;
+            Framing(out Vector3 centre, out float size, out _);
+            _camera.transform.rotation = Quaternion.Euler(Pitch, 0f, 0f);
+            _camera.transform.position = _root.transform.position + centre - _camera.transform.forward * (size * 4f + 10f);
+            _camera.orthographicSize = size;
+        }
+
+        /// <summary>The point the camera looks at, its orthographic size and the radius of the feet.</summary>
+        private void Framing(out Vector3 centre, out float size, out float footRadius)
+        {
+            if (_mesh == null && _figure != null) _mesh = VoxelMeshBuilder.Build(_figure.Body);
+            Frame(_mesh.bounds, out centre, out size, out footRadius);
+        }
+
+        /// <summary>The framing every figure view uses, from its mesh bounds.</summary>
+        public static void Frame(Bounds bounds, out Vector3 centre, out float size, out float footRadius)
+        {
+            centre = bounds.center;
+            size = bounds.extents.magnitude * 1.08f;
+            footRadius = Mathf.Max(bounds.extents.x, bounds.extents.z);
         }
 
         private void Tick()
@@ -141,7 +182,7 @@ namespace Ronriku.Presentation.Voxels
             }
             Vector2 tilt = Tilt.Current;
             _hop = Mathf.Max(0f, _hop - dt * 3.2f);
-            float jump = Mathf.Sin(_hop * Mathf.PI) * 0.9f;
+            float jump = Mathf.Sin(_hop * Mathf.PI) * HopHeight;
             float squash = 1f + (_hop > 0.85f ? (_hop - 0.85f) * 0.8f : 0f);
             Quaternion rotation = Quaternion.Euler(tilt.y * 8f, _yaw + tilt.x * 18f, 0f);
             var position = new Vector3(0f, jump, 0f);
@@ -154,6 +195,9 @@ namespace Ronriku.Presentation.Voxels
             _dirty = false;
             _camera.Render();
         }
+
+        /// <summary>Jump height in model units.</summary>
+        public float HopHeight { get; set; } = 0.9f;
 
         private void OnDown(PointerDownEvent e)
         {

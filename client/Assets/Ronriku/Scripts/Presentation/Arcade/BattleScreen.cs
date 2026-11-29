@@ -53,7 +53,7 @@ namespace Ronriku.Presentation.Arcade
 
         public BattleState State => _state;
 
-        public BattleScreen(BattleConfig config, Figure hero, Figure monster, Palette palette, string title,
+        public BattleScreen(BattleConfig config, Character hero, Figure monster, Palette palette, string title,
             Action back, Action<ArcadeResult> completed)
         {
             _state = new BattleState(config);

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Badge, rarityColor } from "../ui/Badge";
 import { VoxelViewer } from "./VoxelViewer";
-import type { FigureRecord } from "@/lib/types";
+import { type FigureRecord, tierLabel } from "@/lib/types";
 
 /** Figure tile: pixel 3D view on a rarity-tinted pedestal + name/tier/rarity. */
 export function FigureCard({
@@ -33,7 +33,7 @@ export function FigureCard({
         style={{ background: `radial-gradient(60% 55% at 50% 60%, color-mix(in srgb, ${c} 22%, transparent), transparent)` }}
       >
         <VoxelViewer encoding={figure.encoding} size={size} interactive={false} rim={c} phase={phase} label={`${figure.name} voxel figure`} />
-        <span className="absolute top-2 left-2 font-label text-[12px] text-muted">{figure.tier}×{figure.tier}</span>
+        <span className="absolute top-2 left-2 font-label text-[12px] text-muted">{tierLabel(figure.tier)}</span>
       </button>
       <div className="flex flex-col gap-2 border-t-2 border-line p-3">
         <div className="flex items-center justify-between gap-2">

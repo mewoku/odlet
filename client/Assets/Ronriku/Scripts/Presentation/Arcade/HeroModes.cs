@@ -48,7 +48,7 @@ namespace Ronriku.Presentation.Arcade
 
         public SwipeInput Input { get; }
 
-        protected GridBoard(int width, int height, Palette palette, Figure hero)
+        protected GridBoard(int width, int height, Palette palette, Character hero)
         {
             W = width;
             H = height;
@@ -161,7 +161,7 @@ namespace Ronriku.Presentation.Arcade
     {
         private readonly DashState _state;
 
-        public DashBoard(DashState state, Palette palette, Figure hero) : base(DashLevel.Width, DashLevel.Height, palette, hero)
+        public DashBoard(DashState state, Palette palette, Character hero) : base(DashLevel.Width, DashLevel.Height, palette, hero)
         {
             _state = state;
             PlaceHero(state.Pos);
@@ -221,7 +221,7 @@ namespace Ronriku.Presentation.Arcade
 
         private readonly int _heat;
 
-        public DashScreen(DashLevel level, Figure hero, Palette palette, string title, Action back, Action<ArcadeResult> completed, int heat = 0)
+        public DashScreen(DashLevel level, Character hero, Palette palette, string title, Action back, Action<ArcadeResult> completed, int heat = 0)
         {
             _heat = heat;
             _state = new DashState(level);
@@ -368,7 +368,7 @@ namespace Ronriku.Presentation.Arcade
         private readonly CrawlState _state;
         public float Pulse;
 
-        public CrawlBoard(CrawlState state, Palette palette, Figure hero) : base(CrawlLevel.Width, CrawlLevel.Height, palette, hero)
+        public CrawlBoard(CrawlState state, Palette palette, Character hero) : base(CrawlLevel.Width, CrawlLevel.Height, palette, hero)
         {
             _state = state;
             PlaceHero(state.Hero);
@@ -439,7 +439,7 @@ namespace Ronriku.Presentation.Arcade
 
         public CrawlState State => _state;
 
-        public CrawlScreen(CrawlLevel level, Figure hero, Palette palette, string title, Action back, Action<ArcadeResult> completed, int beatsPerMove = 0, int heat = 0)
+        public CrawlScreen(CrawlLevel level, Character hero, Palette palette, string title, Action back, Action<ArcadeResult> completed, int beatsPerMove = 0, int heat = 0)
         {
             _proof.Append('h').Append(heat).Append('|');
             _beatsPerMove = beatsPerMove;

@@ -29,7 +29,7 @@ export function FigureDetail({ figure, children }: { figure: FigureRecord; child
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[15px] leading-5">
           <dt className="text-muted">Tier</dt>
           <dd className="font-label text-[13px]">
-            {figure.tier}×{figure.tier}×{figure.tier * 2}
+            {figure.tier === 6 ? "5×5×10 · forged" : `${figure.tier}×${figure.tier}×${figure.tier * 2}`}
           </dd>
           <dt className="text-muted">Voxels</dt>
           <dd className="tabular font-label text-[13px]">{voxels}</dd>

@@ -5,7 +5,7 @@ import { VoxelViewer } from "../figure/VoxelViewer";
 import { Badge, rarityColor } from "../ui/Badge";
 import { PixelButton } from "../ui/PixelButton";
 import { PixelScenery, SCENERY_NAME, sceneryFor } from "./PixelScenery";
-import type { FigureRecord } from "@/lib/types";
+import { type FigureRecord, tierLabel } from "@/lib/types";
 
 const LORE = [
   "Solves the daily before breakfast. Never says how.",
@@ -69,7 +69,7 @@ export function FigurePicker({ figures }: { figures: FigureRecord[] }) {
         <div className="flex items-center gap-3">
           <Badge rarity={f.rarity} />
           <span className="font-label text-[13px] text-muted">
-            {f.tier}×{f.tier} figure
+            {tierLabel(f.tier)} figure
           </span>
         </div>
         <h3 className="text-[32px] leading-10 text-text md:text-[40px] md:leading-[48px]">{f.name}</h3>
@@ -78,7 +78,7 @@ export function FigurePicker({ figures }: { figures: FigureRecord[] }) {
           <dt className="font-label text-[13px] text-muted">Rarity</dt>
           <dd className="text-[16px]" style={{ color: c }}>{f.rarity}</dd>
           <dt className="font-label text-[13px] text-muted">Build</dt>
-          <dd className="text-[16px] text-text">{f.tier}×{f.tier} voxels, {f.tier * 2} tall</dd>
+          <dd className="text-[16px] text-text">{f.tier === 6 ? "5×5 voxels, 10 tall, drawn parts" : `${f.tier}×${f.tier} voxels, ${f.tier * 2} tall`}</dd>
           <dt className="font-label text-[13px] text-muted">Home</dt>
           <dd className="text-[16px] text-text">{SCENERY_NAME[kind]}</dd>
         </dl>

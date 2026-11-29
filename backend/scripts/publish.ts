@@ -5,7 +5,8 @@
  *   puzzle_keys   answer keys for Daily trials (a day window), every adventure level stage and every
  *                 boss event's stages → RPCs verify submitted answers without trusting the client.
  *   boss_events   the weekly roster (C# BossEvent.ForWeek) for this and next week, upserted by code.
- *   shop_shelf    the daily shelf (C# ShopCatalogue.ForDay) with RF1 encodings and prices.
+ *   shop_shelf    the daily shelf (C# ShopCatalogue.ForDay) with prices: RF1 encodings before FORGE_FIRST_DAY,
+ *                 forged 5x5 characters (tier 6, RF1) from that day on.
  *   figure_pool   random-seed 4×4 Common figures for the sign-up starter grant.
  *
  * Idempotent: safe to run repeatedly (e.g. a daily cron in production).

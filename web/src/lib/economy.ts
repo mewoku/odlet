@@ -38,7 +38,7 @@ export interface ShopItem {
 }
 
 export const SHOP_ITEMS: readonly ShopItem[] = [
-  { id: "figure-common", label: "Common figure", blurb: "A random voxel pal. Tier 3–5.", rarity: "Common", priceShards: 300, priceLamports: null, tier: null, kind: "figure" },
+  { id: "figure-common", label: "Common figure", blurb: "A random voxel pal.", rarity: "Common", priceShards: 300, priceLamports: null, tier: null, kind: "figure" },
   { id: "figure-rare", label: "Rare figure", blurb: "Rarer traits, brighter outfits.", rarity: "Rare", priceShards: 800, priceLamports: null, tier: null, kind: "figure" },
   { id: "figure-epic", label: "Epic figure", blurb: "Epic hats, glow eyes, accessories.", rarity: "Epic", priceShards: 2000, priceLamports: null, tier: null, kind: "figure" },
   { id: "figure-legendary", label: "Legendary figure", blurb: "The rarest traits and crowns.", rarity: "Legendary", priceShards: 5000, priceLamports: null, tier: null, kind: "figure" },
