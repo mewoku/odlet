@@ -21,6 +21,8 @@ import { useSession } from "../SessionProvider";
 import { bankDaily, fetchLeaderboard, setHandle } from "@/lib/api";
 import type { DailyBank, TrialRun } from "@/lib/dailyRun";
 import { handleSchema } from "@/lib/validation";
+import { blinkShareUrl } from "@/lib/actions";
+import { publicEnv } from "@/lib/env";
 
 /**
  * Today's Daily, playable the moment the page loads: no Unity, no canvas, plain DOM/SVG over @ronriku/core.
@@ -593,9 +595,33 @@ function BankPanel({ day, runs, bank, onBanked }: { day: number; runs: TrialRun[
       ) : (
         <p className="font-label text-[12px] text-muted">PLAYING AS @{profile.handle}</p>
       )}
+      <BlinkShare day={bank.day} handle={profile?.handle ?? null} />
       <PixelButton href="/leaderboard" variant="secondary">
         See today&apos;s board
       </PixelButton>
+    </div>
+  );
+}
+
+/** Copies a Solana Blink that challenges others to beat this day. The card reads the score from the server. */
+function BlinkShare({ day, handle }: { day: number; handle: string | null }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const url = blinkShareUrl(publicEnv.siteUrl, day, handle);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <PixelButton onClick={() => void copy()}>{state === "copied" ? "Blink copied" : "Challenge with a Blink"}</PixelButton>
+      <a className="text-[13px] leading-5 text-muted underline" href={url} target="_blank" rel="noreferrer">
+        Open the challenge (Solana devnet)
+      </a>
+      {state === "failed" && <p className="text-[13px] leading-5 text-muted">Copy was blocked. Open the link and copy its address.</p>}
     </div>
   );
 }
