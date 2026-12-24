@@ -122,6 +122,9 @@ namespace Ronriku.Infrastructure.Online
             JToken me = await _client.Rpc("ensure_profile");
             if (me is JArray array) me = array.Count > 0 ? array[0] : null;
             if (me == null) throw new OnlineException("no_profile", 0);
+            // On the website the page can switch accounts (sign out, delete): the browser's saved progress then
+            // belongs to someone else. In the app a new id only means a lost session, so progress is kept.
+            profile.BindAccount(_client.UserId, _client.Hosted);
             Handle = (string)me["handle"];
             bool autoHandle = string.IsNullOrEmpty(Handle) || System.Text.RegularExpressions.Regex.IsMatch(Handle, "^p_[0-9a-f]{12}$");
             profile.displayName = !autoHandle ? Handle.ToUpperInvariant()
@@ -308,6 +311,7 @@ namespace Ronriku.Infrastructure.Online
         public async Task DeleteAccount()
         {
             if (_client.UserId != null) await _client.Rpc("delete_my_account");
+            if (_client.Hosted) HostSession.AccountDeleted?.Invoke();
             _client.SignOut();
             Connected = false;
             Handle = null;

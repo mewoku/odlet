@@ -21,6 +21,9 @@ export function useSession() {
   return useContext(Ctx);
 }
 
+/** Pauses between reconnect attempts while the server does not answer; the last one repeats. */
+const RETRY_MS = [5_000, 10_000, 20_000, 60_000];
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Omit<SessionState, "refresh">>({ ready: false, online: false, userId: null, profile: null, error: null });
 
@@ -44,6 +47,30 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const sub = client?.auth.onAuthStateChange(() => void refresh());
     return () => sub?.data.subscription.unsubscribe();
   }, [refresh]);
+
+  // One slow or failed probe must not leave a signed-in player as "GUEST" until they reload.
+  const offline = state.ready && !state.online;
+  useEffect(() => {
+    if (!offline || !getBrowserSupabase()) return;
+    let attempt = 0;
+    let timer = 0;
+    let stopped = false;
+    const schedule = () => {
+      if (stopped) return;
+      timer = window.setTimeout(() => {
+        attempt++;
+        void refresh().finally(schedule);
+      }, RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)]);
+    };
+    const now = () => void refresh();
+    schedule();
+    window.addEventListener("online", now);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      window.removeEventListener("online", now);
+    };
+  }, [offline, refresh]);
 
   return <Ctx.Provider value={{ ...state, refresh }}>{children}</Ctx.Provider>;
 }

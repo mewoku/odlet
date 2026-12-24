@@ -76,7 +76,8 @@ export function FriendsView() {
           </span>
           <input
             id="friend-search"
-            className="px-input pl-11"
+            className="px-input"
+            style={{ paddingLeft: 44 }}
             value={q}
             maxLength={20}
             autoComplete="off"

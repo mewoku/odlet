@@ -14,9 +14,21 @@ namespace Ronriku.Infrastructure.Online
         /// <summary>Source of the host JSON; tests replace it. Null/empty result = no host session.</summary>
         public static Func<string> Reader = ReadFromPage;
 
+        /// <summary>Tells the page its account is gone, so it signs out and forgets that account's data.</summary>
+        public static Action AccountDeleted = NotifyPage;
+
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")]
         private static extern string OdletHost_GetSession();
+
+        [DllImport("__Internal")]
+        private static extern void OdletHost_AccountDeleted();
+
+        private static void NotifyPage()
+        {
+            try { OdletHost_AccountDeleted(); }
+            catch (Exception) { /* page without the bridge */ }
+        }
 
         private static string ReadFromPage()
         {
@@ -25,6 +37,7 @@ namespace Ronriku.Infrastructure.Online
         }
 #else
         private static string ReadFromPage() => null;
+        private static void NotifyPage() { }
 #endif
     }
 }

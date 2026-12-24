@@ -115,10 +115,10 @@ function UnityFrame({ build, onRetry }: { build: UnityBuildFiles; onRetry: () =>
   return (
     <div className="flex flex-col items-center gap-4">
       <div
-        className="px-panel relative overflow-hidden p-0"
+        className="px-panel relative overflow-hidden p-0 [--chrome:104px] md:[--chrome:150px]"
         // The game is laid out for a 9:19.5 phone. Width follows the available height so the aspect
         // never breaks (a squashed viewport made battle cards overflow on desktop).
-        style={{ aspectRatio: "9 / 19.5", width: "min(100%, 520px, calc((100dvh - 150px) * 9 / 19.5))", minWidth: "300px" }}
+        style={{ aspectRatio: "9 / 19.5", width: "min(100%, 520px, calc((100dvh - var(--chrome)) * 9 / 19.5))", minWidth: "300px" }}
         // Keyboard (arrows / WASD) goes to the game as soon as it's clicked.
         onPointerDown={(e) => e.currentTarget.querySelector("canvas")?.focus()}
       >

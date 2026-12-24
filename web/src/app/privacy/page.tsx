@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       <PageHeader kicker={`Updated ${LEGAL_UPDATED}`} title="Privacy" />
       <div className="mx-auto max-w-[720px] space-y-6">
         <p className="text-[17px] leading-7 text-text">
-          Odlet is a puzzle game. It needs very little about you: no email, no real name, no phone number, no location. There are no ads and no
+          Odlet is a puzzle game. It needs very little about you: to play you give no email, no real name, no phone number and no location. There are no ads and no
           analytics or tracking SDKs in the app or on this site.
         </p>
 
@@ -29,6 +29,9 @@ export default function PrivacyPage() {
               <>
                 A Solana <Strong>wallet address</Strong> is only stored if you choose to link a wallet on the website. We never see or store private keys
                 or seed phrases.
+              </>,
+              <>
+                Your <Strong>email address</Strong> is only stored if you join the launch waitlist on the home page. It is not linked to your game account.
               </>,
               <>We do not sell data, show ads, or share data with advertisers or data brokers.</>,
             ]}
@@ -67,6 +70,10 @@ export default function PrivacyPage() {
                 <Strong>Social and shop:</Strong> friend requests, figures you own, marketplace listings, and a ledger of shard and SOL transactions.
               </>,
               <>
+                <Strong>Waitlist (website, optional):</Strong> the email address you enter, the form it came from and the date. We use it to tell you when
+                Odlet launches.
+              </>,
+              <>
                 <Strong>Wallet (website, optional):</Strong> the public address you link by signing a one-time message, and the signatures of purchases
                 you make.
               </>,
@@ -103,6 +110,10 @@ export default function PrivacyPage() {
             items={[
               <>Our hosting provider, which runs the server and database (Supabase, self-hosted or hosted).</>,
               <>
+                Cloudflare Turnstile, which checks that waitlist sign-ups come from people. Its script loads with the form on the home page and receives
+                your IP address and browser details under Cloudflare&apos;s privacy policy.
+              </>,
+              <>
                 When you use wallet features on the website: your wallet app and a Solana RPC provider, which receive your transactions and IP address
                 under their own privacy policies. Payments run on Solana <Strong>devnet</Strong>, a test network with no real money.
               </>,
@@ -119,6 +130,10 @@ export default function PrivacyPage() {
             </Link>
             , or contact us at <Contact /> with your player handle (shown on the ME tab); email requests are handled within 30 days. Local data is also
             removed by uninstalling the app. Data already written to the blockchain cannot be removed.
+          </p>
+          <p>
+            Waitlist addresses are separate from accounts, so deleting an account does not remove them. To leave the waitlist, contact us at <Contact /> from
+            that address.
           </p>
           <p>You can also ask us for a copy of your data or to correct it, and you can complain to your local data protection authority.</p>
         </LegalSection>

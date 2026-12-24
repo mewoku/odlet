@@ -51,7 +51,7 @@ namespace Ronriku.Domain.Player
     [Serializable]
     public sealed class PlayerProfile
     {
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
         public const int HistoryLimit = 60;
         public const int XpPerLevel = 1000;
 
@@ -76,6 +76,10 @@ namespace Ronriku.Domain.Player
         public List<string> bossWins = new List<string>();
         /// <summary>Adaptive difficulty per arcade mode (Domain/Arcade/Adaptive). Local only.</summary>
         public List<int> modeHeat = new List<int>();
+
+        // v3
+        /// <summary>Server account this progress was last synced with; empty until the first connection.</summary>
+        public string serverUserId;
 
         public OwnedFigure Avatar
         {
@@ -135,6 +139,39 @@ namespace Ronriku.Domain.Player
             };
             profile.Migrate();
             return profile;
+        }
+
+        /// <summary>
+        /// Ties the profile to a server account. With <paramref name="resetOnChange"/>, progress synced with another
+        /// account is dropped first, so it is never uploaded to this one. Progress that was never synced is kept.
+        /// Returns true when the profile was reset.
+        /// </summary>
+        public bool BindAccount(string userId, bool resetOnChange)
+        {
+            if (string.IsNullOrEmpty(userId) || serverUserId == userId) return false;
+            bool reset = resetOnChange && !string.IsNullOrEmpty(serverUserId);
+            if (reset)
+            {
+                PlayerProfile fresh = CreateNew(userId.Replace("-", string.Empty));
+                playerId = fresh.playerId;
+                displayName = fresh.displayName;
+                rating = fresh.rating;
+                completedDailies = fresh.completedDailies;
+                xp = fresh.xp;
+                streak = fresh.streak;
+                bestStreak = fresh.bestStreak;
+                lastCompletedDay = fresh.lastCompletedDay;
+                skills = fresh.skills;
+                history = fresh.history;
+                shards = fresh.shards;
+                avatarFigureId = fresh.avatarFigureId;
+                figures = fresh.figures;
+                levels = fresh.levels;
+                bossWins = fresh.bossWins;
+                modeHeat = fresh.modeHeat;
+            }
+            serverUserId = userId;
+            return reset;
         }
 
         /// <summary>A figure-style name (e.g. "KEYOVI") derived from the player id, so nobody starts as "PLAYER 1A2B".</summary>

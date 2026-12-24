@@ -97,6 +97,16 @@ namespace Ronriku.Infrastructure.Online
             }
         }
 
+        /// <summary>True while the hosting page's session is in use: there the page, not the game, picks the account.</summary>
+        public bool Hosted
+        {
+            get
+            {
+                AdoptHostSession();
+                return _hosted;
+            }
+        }
+
         private static Session LoadSaved()
         {
             string saved = PlayerPrefs.GetString(SessionKey, string.Empty);

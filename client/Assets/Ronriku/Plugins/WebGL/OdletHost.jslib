@@ -7,5 +7,9 @@ mergeInto(LibraryManager.library, {
     var buffer = _malloc(size);
     stringToUTF8(s, buffer, size);
     return buffer;
+  },
+  // Calls window.__odletAccountDeleted: the game deleted the site's account.
+  OdletHost_AccountDeleted: function () {
+    if (typeof window !== 'undefined' && typeof window.__odletAccountDeleted === 'function') window.__odletAccountDeleted();
   }
 });

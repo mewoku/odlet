@@ -162,6 +162,59 @@ namespace Ronriku.Tests
             Assert.That(new PlayerProfile { playerId = null }.Migrate(), Is.False);
         }
 
+        private static PlayerProfile Played()
+        {
+            var p = PlayerProfile.CreateNew("abcd1234");
+            p.levels.Add(new LevelRecord { world = 1, level = 1, stars = 3, bestMs = 9000, proof = "B1:v2h0|x" });
+            p.lastCompletedDay = 100;
+            p.completedDailies = 4;
+            p.streak = 4;
+            p.xp = 2500;
+            p.bossWins.Add("boss");
+            p.modeHeat.Add(3);
+            p.history.Add(new DailyRecord());
+            return p;
+        }
+
+        [Test]
+        public void ProgressNeverSyncedIsKeptOnTheFirstAccount()
+        {
+            var p = Played();
+            Assert.That(p.BindAccount("user-a", true), Is.False);
+            Assert.That(p.serverUserId, Is.EqualTo("user-a"));
+            Assert.That(p.levels.Count, Is.EqualTo(1));
+            Assert.That(p.BindAccount("user-a", true), Is.False, "same account again");
+            Assert.That(p.levels.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AnotherAccountOnTheWebsiteStartsClean()
+        {
+            var p = Played();
+            p.BindAccount("user-a", true);
+            Assert.That(p.BindAccount("user-b", true), Is.True);
+            Assert.That(p.serverUserId, Is.EqualTo("user-b"));
+            Assert.That(p.levels, Is.Empty);
+            Assert.That(p.bossWins, Is.Empty);
+            Assert.That(p.modeHeat, Is.Empty);
+            Assert.That(p.history, Is.Empty);
+            Assert.That(p.HasCompleted(100), Is.False);
+            Assert.That(new[] { p.completedDailies, p.streak, p.bestStreak, p.xp, p.lastCompletedDay }, Is.All.EqualTo(0));
+            Assert.That(p.Avatar, Is.Not.Null);
+        }
+
+        [Test]
+        public void ALostSessionInTheAppKeepsProgress()
+        {
+            var p = Played();
+            p.BindAccount("user-a", false);
+            Assert.That(p.BindAccount("user-b", false), Is.False);
+            Assert.That(p.serverUserId, Is.EqualTo("user-b"));
+            Assert.That(p.levels.Count, Is.EqualTo(1));
+            Assert.That(p.BindAccount(null, true), Is.False, "no account known: nothing changes");
+            Assert.That(p.serverUserId, Is.EqualTo("user-b"));
+        }
+
         [Test]
         public void Repository_RoundTrips_AndQuarantinesCorruptFiles()
         {

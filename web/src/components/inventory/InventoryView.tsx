@@ -16,6 +16,7 @@ import { useSession } from "../SessionProvider";
 import { GridSkeleton } from "../market/MarketView";
 import { BackendUnavailableError, equipAvatar, fetchInventory, listFigure } from "@/lib/api";
 import { formatShards } from "@/lib/economy";
+import { publicEnv } from "@/lib/env";
 import { useAsync } from "@/lib/hooks";
 import type { FigureRecord } from "@/lib/types";
 
@@ -109,9 +110,11 @@ export function InventoryView() {
                       <PixelButton size="sm" variant={equipped ? "secondary" : "primary"} onClick={() => equip(f)} disabled={demo || equipped}>
                         {equipped ? "Equipped" : "Equip"}
                       </PixelButton>
-                      <PixelButton size="sm" variant="secondary" palette="pattern" onClick={() => setListing(f)} disabled={demo}>
-                        Sell
-                      </PixelButton>
+                      {publicEnv.marketOpen && (
+                        <PixelButton size="sm" variant="secondary" palette="pattern" onClick={() => setListing(f)} disabled={demo}>
+                          Sell
+                        </PixelButton>
+                      )}
                     </div>
                   }
                 />
