@@ -247,7 +247,7 @@ export interface ListingFilters {
 export function applyListingFilters(rows: Listing[], f: ListingFilters): Listing[] {
   let out = rows.filter(
     (l) =>
-      (!f.tier || l.figure.tier === f.tier) &&
+      (!f.tier || Math.min(l.figure.tier, 5) === f.tier) &&
       (!f.rarity || l.figure.rarity === f.rarity) &&
       (!f.currency || (f.currency === "sol" ? l.priceLamports != null : l.priceShards != null)) &&
       (!f.maxShards || l.priceShards == null || l.priceShards <= f.maxShards),

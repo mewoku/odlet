@@ -14,7 +14,7 @@ import { BackendUnavailableError, buyFigureWithShards, buyListing, fetchListings
 import { formatPrice, formatShards } from "@/lib/economy";
 import { useAsync } from "@/lib/hooks";
 import type { ShelfItem } from "@/lib/shelf";
-import { RARITIES, TIERS, type FigureRecord, type Listing, type Rarity, type Tier, tierLabel } from "@/lib/types";
+import { RARITIES, SIZE_TIERS, type FigureRecord, type Listing, type Rarity, type Tier, tierLabel } from "@/lib/types";
 
 type Tab = "shelf" | "listings";
 
@@ -168,7 +168,7 @@ function Listings() {
             <button className={chip(tier === null)} style={tier === null ? { ["--pb" as string]: "var(--accent)" } : undefined} onClick={() => setTier(null)} aria-pressed={tier === null}>
               All
             </button>
-            {TIERS.map((t) => (
+            {SIZE_TIERS.map((t) => (
               <button key={t} className={chip(tier === t)} style={tier === t ? { ["--pb" as string]: "var(--accent)" } : undefined} onClick={() => setTier(t)} aria-pressed={tier === t}>
                 {tierLabel(t)}
               </button>

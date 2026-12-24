@@ -4,7 +4,8 @@ export type Tier = 3 | 4 | 5 | 6;
 export type Currency = "shards" | "sol";
 
 export const RARITIES: readonly Rarity[] = ["Common", "Rare", "Epic", "Legendary"] as const;
-export const TIERS: readonly Tier[] = [3, 4, 5, 6] as const;
+/** Sizes offered as filters: forged characters (6) are 5x5 figures, so 5 covers both. */
+export const SIZE_TIERS: readonly Tier[] = [3, 4, 5] as const;
 
 export function tierLabel(tier: number): string {
   return tier === 6 ? "5×5" : `${tier}×${tier}`;
