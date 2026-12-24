@@ -44,7 +44,7 @@ export default function PrivacyPage() {
               <>Your local profile: progress, stars, times, streak, shards, figures, and settings (sound, haptics, motion, reduced motion).</>,
               <>A session token for the anonymous account, when online.</>,
               <>
-                On the website, your browser keeps the sign-in session and a short list of purchases that were paid but not yet confirmed, so they can be
+                On the website, your browser keeps the sign-in session, today&apos;s Daily result, the sound setting and a short list of purchases that were paid but not yet confirmed, so they can be
                 finished if the tab closes.
               </>,
             ]}

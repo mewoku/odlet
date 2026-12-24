@@ -22,7 +22,7 @@ phone number and no location. There are no ads and no analytics or tracking SDKs
 
 - Your local profile: progress, stars, times, streak, shards, figures, settings.
 - A session token for the anonymous account, when online.
-- Website: the browser keeps the sign-in session and a short list of paid-but-unconfirmed purchases.
+- Website: the browser keeps the sign-in session, today's Daily result, the sound setting and a short list of paid-but-unconfirmed purchases.
 
 Uninstalling the app or clearing its storage deletes this data.
 

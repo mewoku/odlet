@@ -204,6 +204,26 @@ namespace Ronriku.Tests
         }
 
         [Test]
+        public void ASignedOutPageAccountNeverLeaksIntoTheGamesOwnAccount()
+        {
+            var p = Played();
+            p.BindAccount("page-a", true);
+            Assert.That(p.BindAccount("own-x", false), Is.True);
+            Assert.That(p.levels, Is.Empty);
+        }
+
+        [Test]
+        public void ProgressOfTheGamesOwnAccountMovesToThePageAccount()
+        {
+            var p = Played();
+            p.BindAccount("own-x", false);
+            Assert.That(p.BindAccount("page-y", true), Is.False);
+            Assert.That(p.levels.Count, Is.EqualTo(1));
+            Assert.That(p.BindAccount("page-z", true), Is.True, "from now on it belongs to the page account");
+            Assert.That(p.levels, Is.Empty);
+        }
+
+        [Test]
         public void ALostSessionInTheAppKeepsProgress()
         {
             var p = Played();

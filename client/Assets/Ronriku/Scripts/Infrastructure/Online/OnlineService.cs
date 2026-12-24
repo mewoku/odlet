@@ -119,12 +119,14 @@ namespace Ronriku.Infrastructure.Online
 
         public async Task Pull(PlayerProfile profile)
         {
+            await _client.EnsureSessionAsync();
+            string uid = _client.UserId;
             JToken me = await _client.Rpc("ensure_profile");
+            // The page switched accounts while this was loading: never mix two accounts in one profile.
+            if (_client.UserId != uid) throw new OnlineException("account_changed", 0);
             if (me is JArray array) me = array.Count > 0 ? array[0] : null;
             if (me == null) throw new OnlineException("no_profile", 0);
-            // On the website the page can switch accounts (sign out, delete): the browser's saved progress then
-            // belongs to someone else. In the app a new id only means a lost session, so progress is kept.
-            profile.BindAccount(_client.UserId, _client.Hosted);
+            profile.BindAccount(uid, _client.Hosted);
             Handle = (string)me["handle"];
             bool autoHandle = string.IsNullOrEmpty(Handle) || System.Text.RegularExpressions.Regex.IsMatch(Handle, "^p_[0-9a-f]{12}$");
             profile.displayName = !autoHandle ? Handle.ToUpperInvariant()
@@ -140,7 +142,6 @@ namespace Ronriku.Infrastructure.Online
                 profile.completedDailies = Math.Max(profile.completedDailies, me["completed_dailies"]?.Value<int>() ?? 1);
             }
 
-            string uid = _client.UserId;
             JArray figures = await _client.Select("figures", $"select=id,seed,tier&owner_id=eq.{uid}&order=created_at.asc");
             if (figures.Count > 0)
             {
@@ -156,6 +157,7 @@ namespace Ronriku.Infrastructure.Online
             }
 
             JArray levels = await _client.Select("level_progress", "select=world,level,stars,best_ms");
+            if (_client.UserId != uid) throw new OnlineException("account_changed", 0);
             ServerLevels.Clear();
             foreach (JToken l in levels)
             {

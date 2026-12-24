@@ -80,6 +80,8 @@ namespace Ronriku.Domain.Player
         // v3
         /// <summary>Server account this progress was last synced with; empty until the first connection.</summary>
         public string serverUserId;
+        /// <summary>That account was picked by the website, so it can be signed out or deleted without the game.</summary>
+        public bool serverUserFromPage;
 
         public OwnedFigure Avatar
         {
@@ -142,14 +144,15 @@ namespace Ronriku.Domain.Player
         }
 
         /// <summary>
-        /// Ties the profile to a server account. With <paramref name="resetOnChange"/>, progress synced with another
-        /// account is dropped first, so it is never uploaded to this one. Progress that was never synced is kept.
+        /// Ties the profile to a server account. If it belonged to another account of the website, that player signed
+        /// out or deleted it: the progress is dropped, so it is never uploaded to this account. Progress that was never
+        /// synced, or was synced with an account the game made itself (a lost session), moves along.
         /// Returns true when the profile was reset.
         /// </summary>
-        public bool BindAccount(string userId, bool resetOnChange)
+        public bool BindAccount(string userId, bool fromPage)
         {
-            if (string.IsNullOrEmpty(userId) || serverUserId == userId) return false;
-            bool reset = resetOnChange && !string.IsNullOrEmpty(serverUserId);
+            if (string.IsNullOrEmpty(userId)) return false;
+            bool reset = serverUserFromPage && !string.IsNullOrEmpty(serverUserId) && serverUserId != userId;
             if (reset)
             {
                 PlayerProfile fresh = CreateNew(userId.Replace("-", string.Empty));
@@ -171,6 +174,7 @@ namespace Ronriku.Domain.Player
                 modeHeat = fresh.modeHeat;
             }
             serverUserId = userId;
+            serverUserFromPage = fromPage;
             return reset;
         }
 
