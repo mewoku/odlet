@@ -42,3 +42,7 @@ marketing/video/node_modules/
 # Python bytecode
 __pycache__/
 programs/**/target/
+
+# Editor files Unity regenerates
+*.slnx
+client/.vscode/
