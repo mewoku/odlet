@@ -48,6 +48,8 @@ services:
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "true"
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "false"
       GOTRUE_MAILER_AUTOCONFIRM: "true"
+      # Per-IP limits only work with a header to read the IP from; the gateway overwrites X-Real-IP.
+      GOTRUE_RATE_LIMIT_HEADER: X-Real-IP
       GOTRUE_RATE_LIMIT_ANONYMOUS_USERS: "60"
       GOTRUE_LOG_LEVEL: warn
     mem_limit: 256m
@@ -129,6 +131,8 @@ services:
     restart: unless-stopped
     environment:
       SUPABASE_INTERNAL_URL: http://gateway:8000
+      # The gateway is the only way in and sets X-Real-IP, so rate limits count per visitor, not per site.
+      TRUSTED_PROXY: "1"
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       NEXT_PUBLIC_MARKET_OPEN: ${NEXT_PUBLIC_MARKET_OPEN:-false}

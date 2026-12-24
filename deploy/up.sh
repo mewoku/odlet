@@ -119,6 +119,11 @@ STATUS="$(supa status -o env 2>/dev/null)"
 sb() { printf '%s\n' "$STATUS" | sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}$/\1/p" | head -n1; }
 ANON="$(sb ANON_KEY)"; SERVICE="$(sb SERVICE_ROLE_KEY)"
 [ -n "$ANON" ] && [ -n "$SERVICE" ] || die "Could not read Supabase keys from 'supabase status'."
+# The CLI's default service-role key is public knowledge and Caddy forwards /rest/v1: never expose it.
+key_issuer() { node -e 'process.stdout.write(String(JSON.parse(Buffer.from(process.argv[1].split(".")[1] || "", "base64url")).iss))' "$1" 2>/dev/null || echo unknown; }
+if [ "$LOCAL" = 0 ] && [ "$(key_issuer "$SERVICE")" != "odlet" ]; then
+  die "Supabase runs with its default (publicly known) keys. Use deploy/prod for a public server; up.sh is for --local."
+fi
 cd "$ROOT"
 
 # ---------------------------------------------------------------- 4. deploy/.env (never committed)
