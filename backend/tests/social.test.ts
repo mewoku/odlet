@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { admin, anon, dailyOutcomes, giveProgress, newPlayer, rpc, rpcError, setShards, shards, today } from "./helpers.ts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { admin, anon, dailyOutcomes, giveProgress, newPlayer, rpc, rpcError, setMarketOpen, setShards, shards, today } from "./helpers.ts";
 
 async function starterFigure(db: import("@supabase/supabase-js").SupabaseClient, owner: string): Promise<string> {
   const { data } = await db.from("figures").select("id").eq("owner_id", owner).limit(1).single();
@@ -7,6 +7,29 @@ async function starterFigure(db: import("@supabase/supabase-js").SupabaseClient,
 }
 
 describe("marketplace", () => {
+  beforeAll(() => setMarketOpen(true));
+  afterAll(() => setMarketOpen(false));
+
+  it("a closed market blocks listing and buying, but not cancelling", async () => {
+    const seller = await newPlayer();
+    const buyer = await newPlayer();
+    const figure = await starterFigure(seller.db, seller.id);
+    await admin.from("profiles").update({ avatar_figure_id: null }).eq("id", seller.id);
+    await giveProgress(seller.id);
+    await giveProgress(buyer.id);
+    const listing = await rpc(seller.db, "list_figure", { p_figure_id: figure, p_price_shards: 100 });
+    await setMarketOpen(false);
+    try {
+      expect(await rpcError(buyer.db, "buy_listing", { p_listing_id: listing.id })).toMatch(/market_closed/);
+      expect(await shards(buyer.id)).toBe(150);
+      expect(await rpc(seller.db, "cancel_listing", { p_listing_id: listing.id })).toMatchObject({ status: "cancelled" });
+      expect(await rpcError(seller.db, "list_figure", { p_figure_id: figure, p_price_shards: 100 })).toMatch(/market_closed/);
+      expect((await seller.db.from("app_flags").select("*")).error).not.toBeNull();
+    } finally {
+      await setMarketOpen(true);
+    }
+  });
+
   it("buy_listing transfers ownership and shards atomically", async () => {
     const seller = await newPlayer();
     const buyer = await newPlayer();
@@ -59,6 +82,9 @@ describe("marketplace", () => {
 });
 
 describe("marketplace inflow cap", () => {
+  beforeAll(() => setMarketOpen(true));
+  afterAll(() => setMarketOpen(false));
+
   it("a seller receives at most 2000 shards from sales per UTC day", async () => {
     const seller = await newPlayer();
     const buyer = await newPlayer();
@@ -106,6 +132,9 @@ describe("friends", () => {
     expect(await rpc(c.db, "send_friend_request", { p_handle: a.handle })).toMatchObject({ status: "pending" });
     expect(await rpc(a.db, "respond_friend_request", { p_requester_id: c.id, p_action: "block" })).toMatchObject({ status: "blocked" });
     expect(await rpcError(c.db, "send_friend_request", { p_handle: a.handle })).toMatch(/not_found/);
+    // The blocked player cannot read the block from the table either; the blocker still can.
+    expect((await c.db.from("friendships").select("*").eq("status", "blocked")).data).toEqual([]);
+    expect((await a.db.from("friendships").select("addressee_id").eq("status", "blocked")).data).toEqual([{ addressee_id: c.id }]);
   });
 
   it("crossing requests sent at the same time end up accepted", async () => {

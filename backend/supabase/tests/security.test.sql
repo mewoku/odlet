@@ -22,7 +22,7 @@ select is(
 select is(
   (select count(*)::int from information_schema.role_table_grants
     where table_schema = 'public' and grantee in ('anon', 'authenticated')
-      and table_name in ('puzzle_keys', 'figure_pool', 'wallet_nonces', 'arcade_audit')),
+      and table_name in ('puzzle_keys', 'figure_pool', 'wallet_nonces', 'arcade_audit', 'app_flags')),
   0, 'server-only tables are not granted to clients');
 
 -- Generic: nothing in public is executable by clients except this explicit allowlist
