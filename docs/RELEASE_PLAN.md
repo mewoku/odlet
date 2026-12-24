@@ -48,3 +48,38 @@ Still to do before the merge:
 - Rerun `backend/tests/security.test.ts` (its seed handling changed).
 
 Can wait: tag pending purchases with the user id; forget the connected wallet on account deletion.
+
+## Deploying this release
+
+On the server, after the merge. Nothing here has been run yet.
+
+0. Compare first, overwrite later. The live commit should be `c39900a`. List the server's source files with their git blob
+   ids and check that git knows each one; list `public.schema_migrations` (001-010 and `seed` expected). Stop if the server
+   holds a file or a migration that is not in git: bring it into the repository first.
+1. Back up the database and the current files. `.env` stays where it is: this release adds no new variables.
+
+   ```bash
+   mkdir -p ~/odlet-backups && chmod 700 ~/odlet-backups
+   cd ~/odlet/deploy/prod
+   docker compose --env-file .env exec -T db pg_dump -U postgres -Fc postgres > ~/odlet-backups/before-2026-12-24.dump
+   ls -l ~/odlet-backups/before-2026-12-24.dump            # must not be empty
+   tar -C ~/odlet -czf ~/odlet-backups/files-before-2026-12-24.tgz --exclude=node_modules --exclude=deploy/prod/.env .
+   ```
+
+2. Copy `backend`, `packages/core`, `web`, `deploy` and the root `package.json`, `pnpm-lock.yaml`,
+   `pnpm-workspace.yaml` from the merged commit to `~/odlet`. Never copy or delete `deploy/prod/.env`.
+3. Replace the contents of `~/odlet/web/public/unity` with the WebGL build of this release (it is not in git).
+4. Start it. `db-init` applies migrations 011 and 012, once each.
+
+   ```bash
+   docker compose --env-file .env up -d --build
+   docker compose --env-file .env up -d --force-recreate --no-deps gateway
+   docker compose --env-file .env logs db-init | tail       # "applying 20261224000011...", "...12...", "done"
+   docker compose --env-file .env --profile tools run --rm publisher
+   ```
+
+5. Check: `/`, `/daily/play`, `/play` and `/privacy` open; `/privacy` shows "24 December 2026" and a contact address
+   (set `CONTACT_EMAIL` in `.env` if it does not); a new guest can finish level 1.
+
+Rollback: restore the files from the archive and run step 4 again. Leave migrations 011 and 012 in place: the previous
+site and game work with them. Restore the dump only if data is damaged, because it drops everything played since.
