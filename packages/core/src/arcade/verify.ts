@@ -14,7 +14,7 @@ import { BattleState, type BattleConfig } from "./battle.js";
 import { CHARM_COUNT, CardsState } from "./cards.js";
 import { CrawlState } from "./crawl.js";
 import { DashState } from "./dash.js";
-import { ARCADE_RULES_VERSION, HEAT_MAX, HEAT_MIN, LEVEL_LAYOUT, arcadeBattle, arcadeCards, arcadeCharmOffer, arcadeCrawl, arcadeDash } from "./levelModes.js";
+import { ARCADE_RULES_VERSION, FIRST_PROOF_RULES_VERSION, HEAT_MAX, HEAT_MIN, LEVEL_LAYOUT, arcadeBattle, arcadeCards, arcadeCharmOffer, arcadeCrawl, arcadeDash } from "./levelModes.js";
 
 export type ProofVerdict =
   /** Replayed to a win and the claimed stars are not above what the replay earned. */
@@ -46,7 +46,9 @@ function splitHeat(body: string): { rules: number | undefined; heat: number; res
   if (!m) return undefined;
   const heat = parseInteger(m[2], "heat");
   if (heat < HEAT_MIN || heat > HEAT_MAX) reject("bad_heat");
-  return { rules: m[1] === undefined ? undefined : parseInteger(m[1], "rules"), heat, rest: m[3] };
+  const rules = m[1] === undefined ? undefined : parseInteger(m[1], "rules");
+  if (rules !== undefined && (rules < FIRST_PROOF_RULES_VERSION || rules > ARCADE_RULES_VERSION)) reject("unknown_rules");
+  return { rules, heat, rest: m[3] };
 }
 
 const otherRules = (rules: number | undefined) => rules !== undefined && rules !== ARCADE_RULES_VERSION;

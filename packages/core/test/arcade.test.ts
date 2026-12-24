@@ -210,7 +210,8 @@ describe("verifyArcadeProof", () => {
     expect(verifyArcadeProof(0, 11, 3, `B1:h0|${wrong}|||C1:h0||P1`)).toEqual({ status: "unverifiable", reason: "no_rules_version" });
     const win = wins(fixture.battles)[0];
     expect(verifyArcadeProof(win.world, win.level, win.stars, win.proof.replace(/v\d+h/, "h"))).toMatchObject({ status: "verified" });
-    expect(verifyArcadeProof(win.world, win.level, win.stars, win.proof.replace(/v\d+h/, "v99h"))).toEqual({ status: "unverifiable", reason: "other_rules" });
+    expect(verifyArcadeProof(win.world, win.level, win.stars, win.proof.replace(/v\d+h/, "v99h"))).toMatchObject({ status: "rejected", reason: "unknown_rules" });
+    expect(verifyArcadeProof(0, 2, 3, "D1:v1h0|x")).toMatchObject({ status: "rejected", reason: "unknown_rules" });
   });
 
   it("marks clears with no input as unverifiable, not cheating", () => {

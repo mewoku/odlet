@@ -221,7 +221,7 @@ namespace Ronriku.Infrastructure.Online
                 {
                     // C# enum names; the server compares case-insensitively.
                     ["kind"] = o.Kind.ToString(),
-                    ["elapsed_ms"] = o.ElapsedMilliseconds,
+                    ["elapsed_ms"] = Math.Min(o.ElapsedMilliseconds, MaxElapsedMs),
                     ["resets"] = o.Resets,
                     ["moves"] = o.Moves,
                     ["answer"] = ParseAnswer(o.Answer)
@@ -251,7 +251,7 @@ namespace Ronriku.Infrastructure.Online
         public Task FinishBoss(string attemptId, IReadOnlyList<TrialOutcome> outcomes, int elapsedMs)
         {
             JObject result = Proof(outcomes);
-            result["elapsed_ms"] = elapsedMs;
+            result["elapsed_ms"] = Math.Min(elapsedMs, MaxElapsedMs);
             return _client.Rpc("finish_boss", new JObject { ["p_attempt_id"] = attemptId, ["p_result"] = result });
         }
 

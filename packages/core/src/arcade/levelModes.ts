@@ -12,6 +12,8 @@ import { generateDash, type DashLevel } from "./dash.js";
 export type LevelMode = "battle" | "cards" | "dash" | "crawl" | "boss";
 /** LevelModes.RulesVersion in C#: raise both with any change that makes the same input replay differently. */
 export const ARCADE_RULES_VERSION = 2;
+/** The first version clients wrote into proofs. Anything below it, or above the current one, was made up. */
+export const FIRST_PROOF_RULES_VERSION = 2;
 export const HEAT_MIN = -2;
 export const HEAT_MAX = 2;
 
