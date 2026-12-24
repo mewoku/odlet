@@ -151,6 +151,11 @@ describe("rate limiting (M1)", () => {
     expect(clientKey(h, {})).toBe("direct");
     expect(clientKey(h, { TRUSTED_PROXY: "1" })).toBe("ip:10.0.0.1"); // the hop our proxy appended
     expect(clientKey(new Headers({ "x-real-ip": "1.2.3.4" }), { TRUSTED_PROXY: "1" })).toBe("ip:1.2.3.4");
+    const v6 = (ip: string) => clientKey(new Headers({ "x-real-ip": ip }), { TRUSTED_PROXY: "1" });
+    expect(v6("2001:db8:0:1::5")).toBe("ip:2001:db8:0:1::/64");
+    expect(v6("2001:0db8:0000:0001:aaaa:bbbb:cccc:dddd")).toBe("ip:2001:db8:0:1::/64");
+    expect(v6("2001:db8:0:2::5")).not.toBe(v6("2001:db8:0:1::5"));
+    expect(v6("2001:db8::1")).toBe("ip:2001:db8:0:0::/64");
   });
 
   it("token bucket limits bursts and refills", () => {

@@ -122,7 +122,7 @@ ANON="$(sb ANON_KEY)"; SERVICE="$(sb SERVICE_ROLE_KEY)"
 # The CLI's default service-role key is public knowledge and Caddy forwards /rest/v1: never expose it.
 key_issuer() { node -e 'process.stdout.write(String(JSON.parse(Buffer.from(process.argv[1].split(".")[1] || "", "base64url")).iss))' "$1" 2>/dev/null || echo unknown; }
 if [ "$LOCAL" = 0 ] && [ "$(key_issuer "$SERVICE")" != "odlet" ]; then
-  die "Supabase runs with its default (publicly known) keys. Use deploy/prod for a public server; up.sh is for --local."
+  die "Supabase runs with its default (publicly known) keys. Use deploy/prod for a public server; up.sh is for --local. If an earlier up.sh run already serves this machine, stop it now: docker compose -f deploy/docker-compose.yml --env-file deploy/.env down"
 fi
 cd "$ROOT"
 

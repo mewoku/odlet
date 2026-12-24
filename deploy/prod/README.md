@@ -59,4 +59,5 @@ page says "coming soon". Open it at the same time:
 docker compose --env-file .env exec db psql -U postgres -c "update public.app_flags set enabled = true where name = 'market_open'"
 ```
 
-Before opening, add a minimum price per rarity: the seller's daily cap counts shards received, not figure value.
+Before opening, look at listings left from before the switch (`select count(*) from listings where status = 'active'`):
+they would go on sale at their old prices. Also add a minimum price per rarity: the seller's daily cap counts shards received, not figure value.

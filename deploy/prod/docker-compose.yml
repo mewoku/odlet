@@ -50,7 +50,8 @@ services:
       GOTRUE_MAILER_AUTOCONFIRM: "true"
       # Per-IP limits only work with a header to read the IP from; the gateway overwrites X-Real-IP.
       GOTRUE_RATE_LIMIT_HEADER: X-Real-IP
-      GOTRUE_RATE_LIMIT_ANONYMOUS_USERS: "60"
+      # Per hour. Room for a school or an event behind one address; raise it before a campaign.
+      GOTRUE_RATE_LIMIT_ANONYMOUS_USERS: "120"
       GOTRUE_LOG_LEVEL: warn
     mem_limit: 256m
 
