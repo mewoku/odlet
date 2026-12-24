@@ -360,8 +360,8 @@ namespace Ronriku.Presentation.Arcade
 
         public static string Proof(BattleState state)
         {
-            // B1:h<heat>|<answer>@<ms>,...|s<answerIndex>,...  — enough to replay the exact card sequence.
-            var sb = new StringBuilder("B1:h").Append(state.Config.Heat).Append('|');
+            // B1:v<rules>h<heat>|<answer>@<ms>,...|s<answerIndex>,...  — enough to replay the exact card sequence.
+            var sb = new StringBuilder(LevelModes.ProofHead("B1", state.Config.Heat));
             foreach (var (answer, ms) in state.Log) sb.Append(answer).Append('@').Append(ms).Append(',');
             sb.Append('|');
             foreach (int at in state.SwingsAt) sb.Append('s').Append(at).Append(',');

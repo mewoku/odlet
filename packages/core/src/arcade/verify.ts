@@ -14,14 +14,18 @@ import { BattleState, type BattleConfig } from "./battle.js";
 import { CHARM_COUNT, CardsState } from "./cards.js";
 import { CrawlState } from "./crawl.js";
 import { DashState } from "./dash.js";
-import { HEAT_MAX, HEAT_MIN, LEVEL_LAYOUT, arcadeBattle, arcadeCards, arcadeCharmOffer, arcadeCrawl, arcadeDash } from "./levelModes.js";
+import { ARCADE_RULES_VERSION, HEAT_MAX, HEAT_MIN, LEVEL_LAYOUT, arcadeBattle, arcadeCards, arcadeCharmOffer, arcadeCrawl, arcadeDash } from "./levelModes.js";
 
 export type ProofVerdict =
   /** Replayed to a win and the claimed stars are not above what the replay earned. */
   | { status: "verified"; stars: number; heat: number; flags: string[] }
   /** Contradicts the rules. */
   | { status: "rejected"; reason: string; stars?: number; heat?: number }
-  /** Carries no input to replay: pre-proof clears ("legacy") and the first format, which had no heat. */
+  /**
+   * Cannot be judged: no input to replay (pre-proof "legacy" clears, the first format without heat), or played under
+   * other rules. Builds before 2026-12-24 wrote no version and drew Battle cards from a different pool, so an honest
+   * old win may not replay today. Leaving the version out therefore avoids a rejection, but never earns "verified".
+   */
   | { status: "unverifiable"; reason: string };
 
 class ProofError extends Error {}
@@ -36,14 +40,16 @@ function parseInteger(text: string, what: string): number {
   return n;
 }
 
-/** Splits `h<heat>|rest`; undefined when the proof predates heat. */
-function splitHeat(body: string): { heat: number; rest: string } | undefined {
-  const m = /^h(-?\d+)\|(.*)$/s.exec(body);
+/** Splits `v<rules>h<heat>|rest` or the older `h<heat>|rest`; undefined when the proof predates heat. */
+function splitHeat(body: string): { rules: number | undefined; heat: number; rest: string } | undefined {
+  const m = /^(?:v(\d+))?h(-?\d+)\|(.*)$/s.exec(body);
   if (!m) return undefined;
-  const heat = parseInteger(m[1], "heat");
+  const heat = parseInteger(m[2], "heat");
   if (heat < HEAT_MIN || heat > HEAT_MAX) reject("bad_heat");
-  return { heat, rest: m[2] };
+  return { rules: m[1] === undefined ? undefined : parseInteger(m[1], "rules"), heat, rest: m[3] };
 }
+
+const otherRules = (rules: number | undefined) => rules !== undefined && rules !== ARCADE_RULES_VERSION;
 
 const list = (text: string) => text.split(",").filter((part) => part.length > 0);
 
@@ -139,6 +145,10 @@ export function verifyArcadeProof(world: number, level: number, claimedStars: nu
   const def = levelDef(world, level);
   let heat: number | undefined;
   let flags: string[] = [];
+  /** A Battle without a rules version: a failed replay may just mean the card pool changed since. */
+  let oldBattle = false;
+  const failed = (reason: string, stars?: number): ProofVerdict =>
+    oldBattle ? { status: "unverifiable", reason: "no_rules_version" } : { status: "rejected", reason, stars, heat };
 
   try {
     let stars: number;
@@ -150,7 +160,10 @@ export function verifyArcadeProof(world: number, level: number, claimedStars: nu
       const second = splitHeat(proof.slice(split + BOSS_SPLIT.length));
       if (!first || !second) return { status: "unverifiable", reason: "no_heat" };
       if (first.heat !== second.heat) reject("heat_changed");
+      if (first.rules !== second.rules) reject("rules_changed");
+      if (otherRules(first.rules)) return { status: "unverifiable", reason: "other_rules" };
       heat = first.heat;
+      oldBattle = first.rules === undefined;
       const battle = replayBattle(arcadeBattle(def, heat), first.rest);
       const cards = replayCards(def, heat, second.rest, 2);
       won = battle.won && cards.won;
@@ -158,8 +171,10 @@ export function verifyArcadeProof(world: number, level: number, claimedStars: nu
     } else {
       const body = splitHeat(proof.slice(prefix.length));
       if (!body) return { status: "unverifiable", reason: "no_heat" };
+      if (otherRules(body.rules)) return { status: "unverifiable", reason: "other_rules" };
       heat = body.heat;
       if (mode === "battle") {
+        oldBattle = body.rules === undefined;
         const state = replayBattle(arcadeBattle(def, heat), body.rest);
         won = state.won;
         stars = state.stars;
@@ -178,11 +193,11 @@ export function verifyArcadeProof(world: number, level: number, claimedStars: nu
         flags = crawl.flags;
       }
     }
-    if (!won) return { status: "rejected", reason: "not_won", stars: 0, heat };
-    if (claimedStars > stars) return { status: "rejected", reason: "stars_inflated", stars, heat };
+    if (!won) return failed("not_won", 0);
+    if (claimedStars > stars) return failed("stars_inflated", stars);
     return { status: "verified", stars, heat, flags };
   } catch (e) {
-    if (e instanceof ProofError) return { status: "rejected", reason: e.message, heat };
+    if (e instanceof ProofError) return failed(e.message);
     throw e;
   }
 }

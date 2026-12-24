@@ -336,7 +336,7 @@ namespace Ronriku.Presentation.Arcade
         private void Finish()
         {
             _finished = true;
-            var sb = new StringBuilder("D1:h").Append(_heat).Append('|');
+            var sb = new StringBuilder(LevelModes.ProofHead("D1", _heat));
             foreach (int d in _state.Log) sb.Append(d < 0 ? 'r' : (char)('0' + d));
             var result = _result = new ArcadeResult
             {
@@ -428,7 +428,7 @@ namespace Ronriku.Presentation.Arcade
         private readonly VisualElement _beatCore;
         private readonly VisualElement _overlay;
         private readonly float _startedAt;
-        private readonly StringBuilder _proof = new StringBuilder("R1:");
+        private readonly StringBuilder _proof = new StringBuilder();
         private int _lastBeat;
         private int _actedOnBeat = -1;
         private int _combo;
@@ -441,7 +441,7 @@ namespace Ronriku.Presentation.Arcade
 
         public CrawlScreen(CrawlLevel level, Character hero, Palette palette, string title, Action back, Action<ArcadeResult> completed, int beatsPerMove = 0, int heat = 0)
         {
-            _proof.Append('h').Append(heat).Append('|');
+            _proof.Append(LevelModes.ProofHead("R1", heat));
             _beatsPerMove = beatsPerMove;
             _state = new CrawlState(level);
             _palette = palette;

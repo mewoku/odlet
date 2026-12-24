@@ -10,6 +10,8 @@ import { generateCrawl, type CrawlLevel } from "./crawl.js";
 import { generateDash, type DashLevel } from "./dash.js";
 
 export type LevelMode = "battle" | "cards" | "dash" | "crawl" | "boss";
+/** LevelModes.RulesVersion in C#: raise both with any change that makes the same input replay differently. */
+export const ARCADE_RULES_VERSION = 2;
 export const HEAT_MIN = -2;
 export const HEAT_MAX = 2;
 

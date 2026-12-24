@@ -201,7 +201,16 @@ describe("verifyArcadeProof", () => {
 
   it("wrong small-card answers cost hearts, so a forged Battle of wrong answers does not win", () => {
     const answers = Array.from({ length: 12 }, () => "-999@500,").join("");
-    expect(verifyArcadeProof(0, 0, 1, `B1:h0|${answers}|`)).toMatchObject({ status: "rejected" });
+    expect(verifyArcadeProof(0, 0, 1, `B1:v2h0|${answers}|`)).toMatchObject({ status: "rejected" });
+  });
+
+  it("does not call an old Battle forged: its card pool differed, and the proof carries no version", () => {
+    const wrong = "-999@500,-999@500,-999@500,";
+    expect(verifyArcadeProof(0, 0, 3, `B1:h0|${wrong}|`)).toEqual({ status: "unverifiable", reason: "no_rules_version" });
+    expect(verifyArcadeProof(0, 11, 3, `B1:h0|${wrong}|||C1:h0||P1`)).toEqual({ status: "unverifiable", reason: "no_rules_version" });
+    const win = wins(fixture.battles)[0];
+    expect(verifyArcadeProof(win.world, win.level, win.stars, win.proof.replace(/v\d+h/, "h"))).toMatchObject({ status: "verified" });
+    expect(verifyArcadeProof(win.world, win.level, win.stars, win.proof.replace(/v\d+h/, "v99h"))).toEqual({ status: "unverifiable", reason: "other_rules" });
   });
 
   it("marks clears with no input as unverifiable, not cheating", () => {

@@ -13,6 +13,7 @@ import { verifyArcadeProof } from "@ronriku/core";
 import { supabaseEnv } from "./env.ts";
 
 const PAGE = 1000;
+const FOREIGN_KEY_VIOLATION = "23503";
 
 interface ProgressRow { user_id: string; world: number; level: number; stars: number; proof: string }
 interface AuditedRow { user_id: string; world: number; level: number; proof_hash: string; claimed_stars: number }
@@ -32,15 +33,17 @@ export interface AuditSummary {
 const key = (r: { user_id: string; world: number; level: number }) => `${r.user_id}/${r.world}/${r.level}`;
 export const proofHash = (proof: string) => createHash("sha256").update(proof).digest("hex");
 
-async function allRows<T>(db: SupabaseClient, table: string, columns: string, onlyWithProof: boolean): Promise<T[]> {
-  const rows: T[] = [];
+async function allRows<T extends { user_id: string; world: number; level: number }>(db: SupabaseClient, table: string, columns: string, onlyWithProof: boolean): Promise<T[]> {
+  // Pages go by offset, so a row inserted during the run can show up twice: keep one per key. A row skipped the same
+  // way is picked up by the next run.
+  const rows = new Map<string, T>();
   for (let from = 0; ; from += PAGE) {
     let query = db.from(table).select(columns);
     if (onlyWithProof) query = query.not("proof", "is", null);
     const { data, error } = await query.order("user_id").order("world").order("level").range(from, from + PAGE - 1);
     if (error) throw new Error(`${table}: ${error.message}`);
-    rows.push(...(data as T[]));
-    if (data.length < PAGE) return rows;
+    for (const row of data as unknown as T[]) rows.set(key(row), row);
+    if (data.length < PAGE) return [...rows.values()];
   }
 }
 
@@ -83,8 +86,15 @@ export async function auditArcade(db: SupabaseClient, opts: { dryRun?: boolean; 
 
   if (!opts.dryRun)
     for (let i = 0; i < verdicts.length; i += PAGE) {
-      const { error } = await db.from("arcade_audit").upsert(verdicts.slice(i, i + PAGE), { onConflict: "user_id,world,level" });
-      if (error) throw new Error(`arcade_audit: ${error.message}`);
+      const batch = verdicts.slice(i, i + PAGE);
+      const { error } = await db.from("arcade_audit").upsert(batch, { onConflict: "user_id,world,level" });
+      if (!error) continue;
+      if (error.code !== FOREIGN_KEY_VIOLATION) throw new Error(`arcade_audit: ${error.message}`);
+      // A player deleted their account since the read: store the rest one by one.
+      for (const row of batch) {
+        const { error: rowError } = await db.from("arcade_audit").upsert([row], { onConflict: "user_id,world,level" });
+        if (rowError && rowError.code !== FOREIGN_KEY_VIOLATION) throw new Error(`arcade_audit: ${rowError.message}`);
+      }
     }
   log(`arcade audit${opts.dryRun ? " (dry run)" : ""}: ${JSON.stringify(summary)}`);
   return summary;

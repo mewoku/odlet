@@ -11,13 +11,13 @@ function battleWin(): { proof: string; stars: number } {
     answers += `${state.current.answer}@500,`;
     state.answer(state.current.answer, 500);
   }
-  return { proof: `B1:h0|${answers}|`, stars: state.stars };
+  return { proof: `B1:v2h0|${answers}|`, stars: state.stars };
 }
 
 type Row = Record<string, unknown>;
 
 /** Just enough of supabase-js for the audit: paged selects and an upsert. Records every write. */
-function stubDb(tables: Record<string, Row[]>) {
+function stubDb(tables: Record<string, Row[]>, deletedUser?: string) {
   const writes: { table: string; rows: Row[] }[] = [];
   const db = {
     from(table: string) {
@@ -31,6 +31,7 @@ function stubDb(tables: Record<string, Row[]>) {
         order: () => query,
         range: async (from: number, to: number) => ({ data: rows.slice(from, to + 1), error: null }),
         upsert: async (written: Row[]) => {
+          if (written.some((r) => r.user_id === deletedUser)) return { error: { code: "23503", message: "foreign key" } };
           writes.push({ table, rows: written });
           return { error: null };
         },
@@ -50,7 +51,7 @@ describe("auditArcade", () => {
     const { db, writes } = stubDb({
       level_progress: [
         { user_id: user, world: 0, level: 0, stars, proof },
-        { user_id: user, world: 0, level: 1, stars: 3, proof: "B1:h0|-999@500,-999@500,-999@500,|" },
+        { user_id: user, world: 0, level: 1, stars: 3, proof: "B1:v2h0|-999@500,-999@500,-999@500,|" },
         { user_id: user, world: 0, level: 2, stars: 1, proof: "D1:legacy" },
         { user_id: user, world: 0, level: 3, stars: 1, proof: null },
       ],
@@ -87,9 +88,23 @@ describe("auditArcade", () => {
   });
 
   it("reads every page", async () => {
-    const rows = Array.from({ length: 2500 }, (_, i) => ({ user_id: user, world: 0, level: 0, stars, proof: `${proof}${i}` }));
+    const rows = Array.from({ length: 2500 }, (_, i) => ({ user_id: `player-${i}`, world: 0, level: 0, stars, proof }));
     const { db } = stubDb({ level_progress: rows });
     const summary = await auditArcade(db, { dryRun: true });
     expect(summary.checked).toBe(2500);
+  });
+
+  it("audits a row once when an insert during the run shifts the pages", async () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ user_id: `player-${i}`, world: 0, level: 0, stars, proof }));
+    const { db, writes } = stubDb({ level_progress: [...rows, rows[999]] });
+    expect((await auditArcade(db)).checked).toBe(1000);
+    expect(writes.flatMap((w) => w.rows)).toHaveLength(1000);
+  });
+
+  it("keeps the other verdicts when one player deleted their account mid-run", async () => {
+    const rows = ["gone", "a", "b"].map((user_id) => ({ user_id, world: 0, level: 0, stars, proof }));
+    const { db, writes } = stubDb({ level_progress: rows }, "gone");
+    expect(await auditArcade(db)).toMatchObject({ checked: 3, errors: 0 });
+    expect(writes.flatMap((w) => w.rows.map((r) => r.user_id))).toEqual(["a", "b"]);
   });
 });

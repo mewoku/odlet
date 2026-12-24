@@ -160,7 +160,12 @@ namespace Ronriku.Infrastructure.Online
                 ServerLevels[(world, level)] = l["stars"].Value<int>();
                 LevelRecord record = profile.LevelRecordFor(world, level);
                 if (record == null) profile.levels.Add(record = new LevelRecord { world = world, level = level });
-                record.stars = Math.Max(record.stars, l["stars"].Value<int>());
+                int serverStars = l["stars"].Value<int>();
+                if (serverStars > record.stars)
+                {
+                    record.stars = serverStars;
+                    record.proof = null; // it belongs to the weaker local run, never upload it with these stars
+                }
                 int best = l["best_ms"]?.Type == JTokenType.Integer ? l["best_ms"].Value<int>() : 0;
                 record.bestMs = record.bestMs <= 0 ? best : best <= 0 ? record.bestMs : Math.Min(record.bestMs, best);
             }
@@ -185,6 +190,9 @@ namespace Ronriku.Infrastructure.Online
             };
         }
 
+        /// <summary>The server refuses longer runs. The clock keeps running while the app is in the background.</summary>
+        private const int MaxElapsedMs = 3600000;
+
         /// <summary>v3 arcade level (Battle / Cards / Dash / Crawl / Boss) with its compact input replay.</summary>
         public async Task<LevelSubmitResult> CompleteArcadeLevel(int world, int level, string mode, int stars, int elapsedMs, string proof)
         {
@@ -194,7 +202,7 @@ namespace Ronriku.Infrastructure.Online
                 ["p_level"] = level,
                 ["p_mode"] = mode,
                 ["p_stars"] = stars,
-                ["p_elapsed_ms"] = elapsedMs,
+                ["p_elapsed_ms"] = Math.Min(elapsedMs, MaxElapsedMs),
                 ["p_proof"] = proof
             });
             return new LevelSubmitResult

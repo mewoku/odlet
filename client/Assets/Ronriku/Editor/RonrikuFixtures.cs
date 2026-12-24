@@ -231,7 +231,7 @@ namespace Ronriku.Editor
                 if (heat == 0) state.Restart();
                 foreach (int dir in DashPath(level, state.Pos, state.Gems)) state.Move(dir);
             }
-            var proof = new StringBuilder("D1:h").Append(heat).Append('|');
+            var proof = new StringBuilder(LevelModes.ProofHead("D1", heat));
             foreach (int d in state.Log) proof.Append(d < 0 ? 'r' : (char)('0' + d));
             var tiles = new List<int>();
             foreach (DashTile t in level.Tiles) tiles.Add((int)t);
@@ -288,7 +288,7 @@ namespace Ronriku.Editor
         {
             CrawlLevel level = CrawlLevel.Generate(DailyPlan.Mix(def.Seed, 44), Adaptive.TierFor(LevelModes.Tier(world, index), heat));
             var state = new CrawlState(level);
-            var proof = new StringBuilder("R1:h").Append(heat).Append('|');
+            var proof = new StringBuilder(LevelModes.ProofHead("R1", heat));
             for (int i = 0; i < 300 && !state.Won && !state.Lost; i++)
             {
                 if (i % 2 == 1)
@@ -332,7 +332,7 @@ namespace Ronriku.Editor
             }
             var hand = new List<int>();
             foreach (Card c in state.Hand) hand.Add(c.Id);
-            string proof = "C1:h" + config.Heat + "|" + string.Join(",", CharmInts(config.Charms)) + "|" + string.Join(",", state.Log);
+            string proof = LevelModes.ProofHead("C1", config.Heat) + string.Join(",", CharmInts(config.Charms)) + "|" + string.Join(",", state.Log);
             return $"{{ \"world\": {world}, \"level\": {index}, \"heat\": {config.Heat}, \"target\": {config.Target}, \"charms\": {Ints(CharmInts(config.Charms))}, \"openingHand\": {Ints(openingHand)}, " +
                    $"\"proof\": \"{proof}\", \"score\": {state.Score}, \"handsLeft\": {state.HandsLeft}, \"discardsLeft\": {state.DiscardsLeft}, \"hand\": {Ints(hand)}, \"won\": {Bool(state.Won)}, \"stars\": {state.Stars} }}";
         }
@@ -354,7 +354,7 @@ namespace Ronriku.Editor
                 int answer = rng.NextInt(config.Heat < 0 ? 2 : 6) == 0 ? c.Answer + 1 : c.Answer;
                 state.Answer(answer, 500 + rng.NextInt(9000));
             }
-            var proof = new StringBuilder("B1:h").Append(config.Heat).Append('|');
+            var proof = new StringBuilder(LevelModes.ProofHead("B1", config.Heat));
             foreach (var (answer, ms) in state.Log) proof.Append(answer).Append('@').Append(ms).Append(',');
             proof.Append('|');
             foreach (int at in state.SwingsAt) proof.Append('s').Append(at).Append(',');

@@ -10,7 +10,7 @@ function battleWin() {
     answers += `${state.current.answer}@500,`;
     state.answer(state.current.answer, 500);
   }
-  return { proof: `B1:h0|${answers}|`, stars: state.stars };
+  return { proof: `B1:v2h0|${answers}|`, stars: state.stars };
 }
 
 const clear = (stars: number, proof: string) =>
@@ -38,7 +38,7 @@ describe("arcade audit", () => {
 
   it("rejects a forged clear without touching its stars or shards", async () => {
     const p = await newPlayer();
-    await rpc(p.db, "complete_arcade_level", clear(3, "B1:h0|-999@500,-999@500,-999@500,|"));
+    await rpc(p.db, "complete_arcade_level", clear(3, "B1:v2h0|-999@500,-999@500,-999@500,|"));
     const before = await shards(p.id);
     await auditArcade(admin);
     expect((await verdict(p.id)).data).toMatchObject({ status: "rejected", reason: "not_won", claimed_stars: 3 });
