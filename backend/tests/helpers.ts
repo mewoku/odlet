@@ -69,6 +69,12 @@ export function dailyOutcomes(day: number, elapsedMs = 20_000, solve: boolean[] 
   });
 }
 
+/** The market is closed by default (migration 012); trading tests open it. */
+export async function setMarketOpen(enabled: boolean): Promise<void> {
+  const { error } = await admin.from("app_flags").update({ enabled }).eq("name", "market_open");
+  if (error) throw error;
+}
+
 /** Marks the player as having non-trivial progress (cleared level 0-0), for marketplace gates. */
 export async function giveProgress(id: string): Promise<void> {
   const { error } = await admin.from("level_progress").upsert({ user_id: id, world: 0, level: 0, stars: 1, best_ms: 5000 });

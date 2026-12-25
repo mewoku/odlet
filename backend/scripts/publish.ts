@@ -104,8 +104,8 @@ export async function publish(db: SupabaseClient, options: PublishOptions = {}):
   await upsert(db, "shop_shelf", shelf, "day,slot");
   log(`shop_shelf: ${shelf.length} items`);
 
-  // Starter pool: random seeds, 4×4 Common.
-  const target = options.starterPool ?? 200;
+  // Starter pool: random seeds, 4×4 Common. One row per new account until the next daily run.
+  const target = options.starterPool ?? 1000;
   const { count } = await db.from("figure_pool").select("id", { count: "exact", head: true }).eq("tier", 4).eq("rarity", "Common");
   const pool: Record<string, unknown>[] = [];
   while ((count ?? 0) + pool.length < target) {

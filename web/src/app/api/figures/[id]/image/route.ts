@@ -7,10 +7,13 @@ export const runtime = "nodejs";
 
 // PNG rendering is CPU work; responses are cacheable, so a modest bucket is plenty.
 const limiter = new TokenBucket(120, 4);
+// All visitors together: a render takes about 4 ms, so this keeps it under a fifth of one core.
+const total = new TokenBucket(400, 40);
 
 /** 256×256 PNG rendered by @ronriku/core (isometric raster, PLAN §5). */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const rl = limiter.take(clientKey(req.headers));
+  const own = limiter.take(clientKey(req.headers));
+  const rl = own.ok ? total.take("all") : own;
   if (!rl.ok) return NextResponse.json({ error: "Too many requests." }, { status: 429, headers: { "retry-after": String(rl.retryAfterSeconds) } });
   const parsed = figureIdSchema.safeParse((await params).id);
   if (!parsed.success) return NextResponse.json({ error: "Invalid figure id." }, { status: 400 });

@@ -65,8 +65,10 @@ namespace Ronriku.Tests
             HostSession.Reader = () => host;
             var client = new SupabaseClient(Config);
             Assert.AreEqual("host-user", client.UserId);
+            Assert.IsTrue(client.Hosted);
             host = string.Empty;
             Assert.AreEqual("stored-user", client.UserId);
+            Assert.IsFalse(client.Hosted);
         }
 
         [Test]

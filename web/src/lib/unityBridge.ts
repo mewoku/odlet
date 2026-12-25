@@ -1,6 +1,6 @@
 "use client";
 
-import { backendReachable, currentUserId, signInAsGuest } from "./api";
+import { backendReachable, currentUserId, forgetAccount, signInAsGuest } from "./api";
 import { getBrowserSupabase } from "./supabase/client";
 
 /**
@@ -13,6 +13,8 @@ import { getBrowserSupabase } from "./supabase/client";
 declare global {
   interface Window {
     __odletSession?: string;
+    /** Called by the game after it deleted the account (Plugins/WebGL/OdletHost.jslib). */
+    __odletAccountDeleted?: () => void;
   }
 }
 
@@ -37,6 +39,11 @@ export function startUnitySessionBridge(): () => void {
   void client.auth.getSession().then(({ data }) => publish(data.session));
   const sub = client.auth.onAuthStateChange((_event, session) => publish(session));
 
+  window.__odletAccountDeleted = () => {
+    window.__odletSession = "";
+    void forgetAccount();
+  };
+
   // Unity would create its own anonymous account on its first call; making the site's guest first
   // keeps one identity. Runs alongside the download, so it never delays the game.
   void (async () => {
@@ -47,5 +54,8 @@ export function startUnitySessionBridge(): () => void {
     }
   })();
 
-  return () => sub.data.subscription.unsubscribe();
+  return () => {
+    sub.data.subscription.unsubscribe();
+    delete window.__odletAccountDeleted;
+  };
 }

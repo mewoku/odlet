@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "publish:content": "pnpm --filter @ronriku/core build && node scripts/publish.ts",
+    "audit:arcade": "pnpm --filter @ronriku/core build && node scripts/audit-arcade.ts",
     "test": "pnpm --filter @ronriku/core build && vitest run",
+    "test:unit": "pnpm --filter @ronriku/core build && vitest run --config vitest.unit.config.ts",
     "test:db": "supabase test db",
     "typecheck": "tsc --noEmit"
   },

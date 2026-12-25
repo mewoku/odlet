@@ -127,7 +127,7 @@ export function Waitlist({ source = "landing" }: { source?: string }) {
           placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="px-border h-12 min-w-0 flex-1 bg-bg-0 px-4 text-[16px] text-text placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+          className="px-border h-12 min-w-0 shrink-0 bg-bg-0 min-[480px]:flex-1 min-[480px]:shrink px-4 text-[16px] text-text placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-teal"
         />
         <PixelButton type="submit" disabled={status.kind === "sending" || !email}>
           {status.kind === "sending" ? "Joining…" : "Join waitlist"}

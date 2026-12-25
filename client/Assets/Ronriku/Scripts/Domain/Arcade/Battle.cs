@@ -178,7 +178,7 @@ namespace Ronriku.Domain.Arcade
         public int Stars => Won ? Math.Max(1, Math.Min(3, Hearts)) : 0;
 
         /// <summary>
-        /// Rebuilds a battle from its proof ("B1:h&lt;heat&gt;|a@ms,...|s&lt;index&gt;,...") so a verifier can check
+        /// Rebuilds a battle from its proof ("B1:v&lt;rules&gt;h&lt;heat&gt;|a@ms,...|s&lt;index&gt;,...") so a verifier can check
         /// the stars without trusting the client. Swings are applied just before the answer at their index.
         /// </summary>
         public static BattleState Replay(BattleConfig config, string proof)

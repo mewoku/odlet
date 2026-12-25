@@ -2,7 +2,29 @@
 
 Product name: **ODLET** (Odlet in running text), formerly RONRIKU; site https://odlet.xyz (odlet.fun also owned). Code identifiers, the `Ronriku` Unity folders/namespaces and the `@ronriku/core` package keep the old name internally.
 
-Updated: 2026-10-29 (see the 2026-10-29 block below; details in `docs/POLISH_PLAN.md`). Plan and contracts: `docs/PLAN_V2.md` (platform) and `docs/PLAN_V3.md` (arcade adventure, music).
+Updated: 2026-12-24 (see the dated blocks below; details in `docs/POLISH_PLAN.md`). Plan and contracts: `docs/PLAN_V2.md` (platform) and `docs/PLAN_V3.md` (arcade adventure, music).
+
+## 2026-12-24: release branch (`release/2026-12-24`)
+
+Plan and results: `docs/RELEASE_PLAN.md`.
+
+- Brought in the unpushed 2026-11-03 commit (arcade rules in `@ronriku/core`, proof audit); its migration is now `20261224000011_arcade_audit`.
+- Migration `20261224000012_market_gate`: the market is closed in the database too (`app_flags.market_open`, see `deploy/prod/README.md` to open it), and a blocked player can no longer read who blocked them.
+- Arcade proofs carry a rules version (`B1:v2h0|`, `LevelModes.RulesVersion` = `ARCADE_RULES_VERSION`). Raise both when the same input would replay differently. Unversioned Battle/Boss proofs that do not replay are `unverifiable`: older builds drew cards from another pool.
+- `deploy/prod`: per-IP limits of GoTrue and the site now work (`GOTRUE_RATE_LIMIT_HEADER`, `TRUSTED_PROXY`). `deploy/up.sh` refuses a public deploy on the Supabase CLI's default keys.
+- Client: uploaded level time is capped at one hour, and a local proof is dropped when the server has more stars.
+- Profile schema 3 (`serverUserId`, `serverUserFromPage`): progress of a signed-out or deleted website account is dropped, never uploaded to the next guest. The site needs a WebGL build from this branch for it.
+- Production already ran migrations up to 010 on 2026-12-24 (it sells tier 6 figures). Store builds from before the forge compute another shelf, so 5 of 6 shop figures fail there with `UNKNOWN_ITEM` until new Android/iOS builds ship.
+
+## 2026-11-03: arcade rules in `@ronriku/core`, proof audit (branch `odlet-polish`)
+
+- `packages/core/src/arcade`: Battle, Rune Hand, Ice Dash, Beat Crawl, challenges, level configs and heat, checked against `fixtures/arcade.json` exported from C# (scripted runs on all 60 levels at every heat). No C# gameplay changed, so no `rulesVersion` bump. The chess engine stays in C#: a big card is judged by answer 1 = solved.
+- `verifyArcadeProof` replays a proof to `verified`, `rejected` or `unverifiable` (legacy clears with no input). **Verified means consistent, not honest**: big-card "solved", Battle swings, Crawl beats, think times and heat are client-reported, so a careful forgery still passes. A Crawl with too few beats gets the flag `crawl_few_beats`.
+- `backend/scripts/audit-arcade.ts` (`pnpm audit:arcade`, `--dry-run`) replays stored proofs into `arcade_audit` (migration 011). It never changes shards, stars or progress. It is not in cron.
+- Tests: core 429, backend unit 4 (`pnpm test:unit`, stubbed DB). **Not run then:** the migration, `tests/arcade-audit.test.ts` and pgTAP, because this machine has no working Docker or Supabase CLI yet. Proof formats in the fixtures are copied from the screens; no proof from a real device has gone through the verifier yet.
+- To ship: `supabase db push` (migration 011), run `pnpm audit:arcade --dry-run` first and read the rejection reasons, since a false rejection would point at a port bug.
+- Machine: the old D: drive is now E:. `client/Library` points at `E:\unity-cache\RONRIKU\Library`. Use the editor in `C:\Program Files\Unity\Hub\Editor\6000.6.5f1-x86_64` through `UNITY_EDITOR`: the sibling `6000.6.5f1` that `scripts/unity-test.ps1` defaults to has no platform support. Android builds still need NDK and JDK paths (`ODLET_ANDROID_*`).
+- EditMode 94/94 on that editor.
 
 ## 2026-11-29: Character Forge (branch `daily-blink`)
 
@@ -83,8 +105,9 @@ Deploy checklist (the owner does these): `supabase db push` for migration `20261
 ## Open items
 
 1. Device pass of v3 on Pixel 6a (adb reverse tcp:54321 for online): feel, music on the speaker, Crawl beat timing, frame rate on boards.
-1b. Port the arcade rules to `packages/core` and replay-verify arcade proofs on the server (today: layout, unlock, time floors, stored proof).
-1c. WebGL: verify music layers start (`PlayScheduled`/`timeSamples`) after the first tap.
+1b. Arcade proofs: decide what a rejected audit verdict does (today nothing) after a `--dry-run` on production data.
+1d. Daily scores can be forged: `elapsed_ms` is client-reported (0.8 s floor per trial). Store a server start time, as raids do, before a Daily rank is worth anything.
+1e. A Blink for a player ranked below 200 shows no score (`leaderboard` returns 200 rows at most).
 2. Live devnet mint: fund the dry-run buyer printed by `pnpm --filter web devnet-dry-run` at faucet.solana.com and rerun it (the mint authority itself needs no SOL).
 3. Seeker Mobile Wallet Adapter inside the Unity app (web already supports MWA).
 4. Offline progress made before first connecting is not migrated to the server.

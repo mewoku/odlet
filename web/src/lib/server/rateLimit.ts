@@ -45,6 +45,17 @@ export class TokenBucket {
   }
 }
 
+/** One IPv6 user owns a whole /64, so the key is the network: rotating addresses inside it gains nothing. */
+function ipv6Network(ip: string): string {
+  if (ip.includes(".")) return ip; // ::ffff:1.2.3.4
+  const [head = "", tail] = ip.toLowerCase().split("::");
+  const left = head.split(":").filter(Boolean);
+  const right = (tail ?? "").split(":").filter(Boolean);
+  const zeros = tail === undefined ? 0 : Math.max(0, 8 - left.length - right.length);
+  const groups = [...left, ...Array<string>(zeros).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
 /**
  * Client key for rate limiting. Forwarding headers are client-controlled unless a reverse proxy we
  * trust overwrites them, so they are only honoured with TRUSTED_PROXY=1. Otherwise every request
@@ -53,5 +64,5 @@ export class TokenBucket {
 export function clientKey(headers: Headers, env: Record<string, string | undefined> = process.env): string {
   if (env.TRUSTED_PROXY !== "1") return "direct";
   const ip = headers.get("x-real-ip")?.trim() || headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
-  return ip ? `ip:${ip}` : "direct";
+  return ip ? `ip:${ip.includes(":") ? ipv6Network(ip) : ip}` : "direct";
 }

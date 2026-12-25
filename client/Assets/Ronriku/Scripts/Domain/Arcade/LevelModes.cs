@@ -20,6 +20,16 @@ namespace Ronriku.Domain.Arcade
     /// </summary>
     public static class LevelModes
     {
+        /// <summary>
+        /// Version of the arcade rules a proof was played under. Raise it (here and in packages/core) with any change
+        /// that makes the same input replay differently. Proofs without a version are from builds before 2026-12-24;
+        /// their Battle pool differs from today's.
+        /// </summary>
+        public const int RulesVersion = 2;
+
+        /// <summary>Start of a proof: "B1" + 0 → "B1:v2h0|".</summary>
+        public static string ProofHead(string format, int heat) => $"{format}:v{RulesVersion}h{heat}|";
+
         public static readonly LevelMode[] Layout =
         {
             LevelMode.Battle, LevelMode.Battle, LevelMode.Dash, LevelMode.Cards,

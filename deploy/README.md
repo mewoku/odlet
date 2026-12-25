@@ -19,6 +19,8 @@ browser ──► Caddy (:80/:443, or 127.0.0.1:8080 locally)
 
 ## VPS (Ubuntu 22.04/24.04, ≥ 4 GB RAM recommended; 2 GB + swap works without Studio)
 
+> For a public server use `deploy/prod`. `up.sh` stops before exposing a stack that runs on the CLI's default keys.
+
 1. Point DNS A (and AAAA) records for `odlet.xyz` (the default `DOMAIN`) at the server.
 2. Run:
 
@@ -36,7 +38,7 @@ Redeploy after `git pull`: `bash deploy/up.sh --no-install`.
 
 - Public: only Caddy on 80/443. Supabase is reached through Caddy's `/rest/v1`, `/auth/v1`, `/functions/v1`, `/storage/v1`, `/realtime/v1` (Kong still enforces the anon/service keys, and RLS applies).
 - Postgres (54322), Studio (54323), Kong direct (54321) and Mailpit (54324) are published by the Supabase CLI. **Docker publishes ports around `ufw`**, so `up.sh` sets `{"ip": "127.0.0.1"}` in `/etc/docker/daemon.json` before starting anything: they bind to loopback only. Check with `ss -tlnp` (only `:80`/`:443` should be on `0.0.0.0`). Reach Studio via `ssh -L 54323:127.0.0.1:54323 vps`.
-- Local Supabase CLI keys (anon, service role, JWT secret) are the well-known dev defaults. Fine behind this setup for a devnet game, but **before real users or money**, move to hosted Supabase or the self-hosted Supabase compose with your own JWT secret (see Risks).
+- Local Supabase CLI keys (anon, service role, JWT secret) are the well-known dev defaults. Caddy forwards `/rest/v1` and `/auth/v1`, so on a public address anyone could use the known service-role key to read and change everything. `up.sh` therefore refuses a public deploy with those keys: use `deploy/prod`, which generates its own secrets.
 
 ## Local (Docker Desktop)
 

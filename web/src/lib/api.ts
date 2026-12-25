@@ -11,6 +11,7 @@ import { getBrowserSupabase } from "./supabase/client";
 import { demoBossEvents, demoCollection, demoFigures, demoFriends, demoLeaderboard, demoListings, demoProfile, demoProfileStats } from "./demo/data";
 import { dailyFromRows, worldsFromLevels, worldsFromSummary, type ProfileStats } from "./profile";
 import type { Currency, FigureRecord, FriendRow, LeaderboardRow, LeaderboardScope, Listing, Profile, Rarity, Sourced, Tier } from "./types";
+import { clearAccountData } from "./deviceData";
 import { dayNumber, shelfForDay, type ShelfItem } from "./shelf";
 import { parseBank, toWireOutcomes, type DailyBank, type DailyOutcomeWire, type TrialRun } from "./dailyRun";
 
@@ -29,6 +30,7 @@ const RPC_ERRORS: Record<string, string> = {
   invalid_outcomes: "That run could not be checked.",
   implausible_time: "That run was too fast to be real.",
   puzzle_not_published: "Today's Daily is not published yet. Try again soon.",
+  market_closed: "The market is closed right now.",
   profile_missing: "Your account is not ready yet. Try again.",
 };
 
@@ -70,12 +72,14 @@ function sb(): SupabaseClient {
 }
 
 const REACHABILITY_TTL_MS = 15_000;
+/** A failed probe is retried sooner: one slow answer must not keep the site on demo data. */
+const UNREACHABLE_TTL_MS = 4_000;
 let reachable: { value: boolean; at: number } | null = null;
 let probe: Promise<boolean> | null = null;
 
-/** Whether the Supabase REST API answers; re-probed every 15 s (not cached for the whole page). */
+/** Whether the Supabase REST API answers; re-probed every 15 s, 4 s after a failure (not cached for the whole page). */
 export async function backendReachable(): Promise<boolean> {
-  if (reachable && Date.now() - reachable.at < REACHABILITY_TTL_MS) return reachable.value;
+  if (reachable && Date.now() - reachable.at < (reachable.value ? REACHABILITY_TTL_MS : UNREACHABLE_TTL_MS)) return reachable.value;
   const client = getBrowserSupabase();
   if (!client) return false;
   probe ??= (async () => {
@@ -195,13 +199,20 @@ export function signInAsGuest(): Promise<string> {
 
 export async function signOut(): Promise<void> {
   await getBrowserSupabase()?.auth.signOut();
+  clearAccountData();
+}
+
+/** The account no longer exists on the server: drop its session and saved results from this browser. */
+export async function forgetAccount(): Promise<void> {
+  clearAccountData();
+  await getBrowserSupabase()?.auth.signOut({ scope: "local" });
 }
 
 /** Deletes the signed-in account and everything linked to it (delete_my_account), then signs out locally. */
 export async function deleteMyAccount(): Promise<void> {
   const c = await requireLive();
   check(await c.rpc("delete_my_account"));
-  await c.auth.signOut({ scope: "local" });
+  await forgetAccount();
 }
 
 export async function fetchMyProfile(): Promise<Profile | null> {
@@ -247,7 +258,7 @@ export interface ListingFilters {
 export function applyListingFilters(rows: Listing[], f: ListingFilters): Listing[] {
   let out = rows.filter(
     (l) =>
-      (!f.tier || l.figure.tier === f.tier) &&
+      (!f.tier || Math.min(l.figure.tier, 5) === f.tier) &&
       (!f.rarity || l.figure.rarity === f.rarity) &&
       (!f.currency || (f.currency === "sol" ? l.priceLamports != null : l.priceShards != null)) &&
       (!f.maxShards || l.priceShards == null || l.priceShards <= f.maxShards),

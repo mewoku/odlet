@@ -1,11 +1,11 @@
 # Odlet privacy policy
 
-Updated: 26 September 2026. Web version: `/privacy` on the Odlet site (source
+Updated: 24 December 2026. Web version: `/privacy` on the Odlet site (source
 `web/src/app/privacy/page.tsx`); keep both in sync. Store listings need the **public HTTPS URL** of the web
 page: `https://odlet.xyz/privacy`.
 
-Odlet is a puzzle game. It needs very little about you: no email, no real name, no phone number, no
-location. There are no ads and no analytics or tracking SDKs in the app or on the website.
+Odlet is a puzzle game. It needs very little about you: to play you give no email, no real name, no
+phone number and no location. There are no ads and no analytics or tracking SDKs in the app or on the website.
 
 ## In short
 
@@ -14,13 +14,15 @@ location. There are no ads and no analytics or tracking SDKs in the app or on th
   rating and figures are kept and ranked.
 - A Solana **wallet address** is only stored if you choose to link a wallet on the website. We never see
   or store private keys or seed phrases.
+- Your **email address** is only stored if you join the launch waitlist on the website's home page. It is
+  not linked to your game account.
 - We do not sell data, show ads, or share data with advertisers or data brokers.
 
 ## Stored on your device
 
 - Your local profile: progress, stars, times, streak, shards, figures, settings.
 - A session token for the anonymous account, when online.
-- Website: the browser keeps the sign-in session and a short list of paid-but-unconfirmed purchases.
+- Website: the browser keeps the sign-in session, today's Daily result, the sound setting and a short list of paid-but-unconfirmed purchases.
 
 Uninstalling the app or clearing its storage deletes this data.
 
@@ -32,6 +34,8 @@ Uninstalling the app or clearing its storage deletes this data.
 - **Game results:** level stars and best times, daily and boss results, and a compact record of answers
   and moves that the server replays to verify results.
 - **Social and shop:** friend requests, owned figures, marketplace listings, shard/SOL transaction ledger.
+- **Waitlist (website, optional):** the email address, the form it came from and the date; used to tell
+  you when Odlet launches.
 - **Wallet (website, optional):** the public address linked by signing a one-time message, and purchase
   transaction signatures.
 
@@ -51,6 +55,8 @@ be deleted by us.
 ## Processors
 
 - Hosting provider running the server and database (Supabase, self-hosted or hosted).
+- Cloudflare Turnstile (website home page): checks that waitlist sign-ups come from people; it receives your
+  IP address and browser details under Cloudflare's privacy policy.
 - Website wallet features only: your wallet app and a Solana RPC provider (they receive transactions and
   your IP under their own policies). Payments run on Solana **devnet** (no real money).
 
@@ -59,7 +65,8 @@ be deleted by us.
 Account data is kept while the account exists. To delete the account and everything linked to it, tap
 ME → SETTINGS → DELETE ACCOUNT in the app, use https://odlet.xyz/delete-account, or email
 **hello@odlet.xyz** with your player handle (ME tab; email requests within 30 days). Uninstall to
-remove local data. On-chain data cannot be removed. You may also request a copy or correction of your
+remove local data. On-chain data cannot be removed. Waitlist addresses are separate from accounts: to leave
+the list, email us from that address. You may also request a copy or correction of your
 data and complain to your data protection authority.
 
 ## Children

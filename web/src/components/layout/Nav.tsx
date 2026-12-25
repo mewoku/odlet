@@ -35,7 +35,7 @@ export function SiteHeader() {
   const path = usePathname();
   const { profile, online, ready, error } = useSession();
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-line bg-[rgb(7_8_11/0.82)] backdrop-blur-[6px]">
+    <header className={`${path === "/play" ? "md:sticky" : "sticky"} top-0 z-40 border-b-2 border-line bg-[rgb(7_8_11/0.82)] backdrop-blur-[6px]`}>
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4">
         <Logo />
         <nav aria-label="Primary" className="ml-6 hidden items-center gap-1 md:flex">
@@ -83,10 +83,12 @@ export function SiteHeader() {
 
 export function BottomNav() {
   const path = usePathname();
+  // The game has its own tab bar at the bottom of the screen: on /play the site bar ends the page instead of covering it.
+  const place = path === "/play" ? "relative" : "fixed inset-x-0 bottom-0";
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-[rgb(7_8_11/0.92)] pb-[env(safe-area-inset-bottom)] backdrop-blur-[6px] md:hidden"
+      className={`${place} z-40 border-t-2 border-line bg-[rgb(7_8_11/0.92)] pb-[env(safe-area-inset-bottom)] backdrop-blur-[6px] md:hidden`}
     >
       <ul className="mx-auto grid h-[72px] max-w-[480px] grid-cols-5">
         {NAV.map((n) => {

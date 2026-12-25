@@ -1,6 +1,6 @@
 # ODLET production (shared server)
 
-Live at **https://odlet.xyz** on the shared server (169.58.10.252), next to other services.
+Live at **https://odlet.xyz** on the shared server, next to other services.
 Design rule: this stack publishes **one** port, `127.0.0.1:8130` (the gateway). Postgres, GoTrue,
 PostgREST and the Deno function are only reachable inside the `odlet` Docker network. The host
 nginx terminates TLS and only accepts Cloudflare (`$is_cloudflare`).
@@ -51,3 +51,13 @@ Daily content publish (user crontab, no root needed):
 `NEXT_PUBLIC_MARKET_OPEN=false` keeps the market and all SOL purchases on "coming soon". To open:
 set it to `true`, fill `NEXT_PUBLIC_PAYMENT_RECIPIENT` and `MINT_AUTHORITY_SECRET_KEY`, then
 `docker compose --env-file .env up -d --build web`.
+
+The database has its own switch (migration 012), closed by default, so nobody can trade through the API while the
+page says "coming soon". Open it at the same time:
+
+```bash
+docker compose --env-file .env exec db psql -U postgres -c "update public.app_flags set enabled = true where name = 'market_open'"
+```
+
+Before opening, look at listings left from before the switch (`select count(*) from listings where status = 'active'`):
+they would go on sale at their old prices. Also add a minimum price per rarity: the seller's daily cap counts shards received, not figure value.

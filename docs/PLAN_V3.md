@@ -87,8 +87,9 @@ shake, pop-up size, SFX volume, battle stagger / pauses, crawl beats-per-move an
 
 `complete_arcade_level(world, level, mode, stars, elapsed_ms, proof)` (migration
 `20260926000003_arcade.sql`): mode must match the layout, unlock order enforced, time floors per mode,
-proof shape checked and stored, first clear + new stars pay (same economy as v2). Full replay
-verification needs the arcade rules ported to `packages/core` — tracked in STATE open items.
+proof shape checked and stored, first clear + new stars pay (same economy as v2). Proofs are replayed
+after the fact by `backend/scripts/audit-arcade.ts` over the rules in `packages/core/src/arcade`; verdicts
+go to `arcade_audit` and change nothing for the player. See `verify.ts` there for what a replay cannot prove.
 
 ## Pattern trial (Daily)
 

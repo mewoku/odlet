@@ -102,7 +102,7 @@ function Podium({ rows, scope }: { rows: LeaderboardRow[]; scope: LeaderboardSco
             {r.avatarEncoding && <VoxelViewer encoding={r.avatarEncoding} size={i === 1 ? 112 : 88} resolution={i === 1 ? 40 : 32} interactive={false} phase={i} label="" />}
             <span className="max-w-full truncate text-[14px]">@{r.handle}</span>
             <span className="tabular font-label text-[13px] text-accent">
-              {scoreText(r, scope)} <span className="text-muted">{SCORE_LABEL[scope].slice(0, 3)}</span>
+              {scoreText(r, scope)} <span className="text-muted">{SCORE_LABEL[scope]}</span>
             </span>
             <div
               className="grid w-full place-items-center font-pixel text-[20px] text-bg-0"

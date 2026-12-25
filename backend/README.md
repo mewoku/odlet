@@ -125,3 +125,4 @@ So misreporting can only make a score worse than honest play. Elapsed times are 
 
 - NFT minting was removed on 2026-11-02 (Legendaries cost 5000 shards, migration `20261102000009`). `figures.mint_address` and the lamport columns stay for history; SOL is used only for raid entry (`enter_boss_sol`).
 - Daily and level elapsed times are only plausibility-checked (≥ 0.8 s per solved Daily trial, 1 s–1 h per level). Boss times are bounded by server time.
+- Arcade proofs are audited after the fact, not at submit time. `pnpm audit:arcade` replays stored proofs into `arcade_audit` (service role only; `--dry-run` writes nothing). A verdict changes no shards, stars or progress, and the script is not in cron. `pnpm test:unit` runs its tests without a stack.

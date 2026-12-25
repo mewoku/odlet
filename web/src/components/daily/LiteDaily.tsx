@@ -23,6 +23,7 @@ import type { DailyBank, TrialRun } from "@/lib/dailyRun";
 import { handleSchema } from "@/lib/validation";
 import { blinkShareUrl } from "@/lib/actions";
 import { publicEnv } from "@/lib/env";
+import { LITE_DAILY_KEY } from "@/lib/deviceData";
 
 /**
  * Today's Daily, playable the moment the page loads: no Unity, no canvas, plain DOM/SVG over @ronriku/core.
@@ -47,7 +48,6 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-const STORE_KEY = "odlet.lite.v2";
 interface Saved {
   lastDay: number;
   streak: number;
@@ -57,7 +57,7 @@ interface Saved {
 
 function loadSaved(): Saved | null {
   try {
-    const raw = window.localStorage.getItem(STORE_KEY);
+    const raw = window.localStorage.getItem(LITE_DAILY_KEY);
     return raw ? (JSON.parse(raw) as Saved) : null;
   } catch {
     return null;
@@ -66,7 +66,7 @@ function loadSaved(): Saved | null {
 
 function save(value: Saved) {
   try {
-    window.localStorage.setItem(STORE_KEY, JSON.stringify(value));
+    window.localStorage.setItem(LITE_DAILY_KEY, JSON.stringify(value));
   } catch {
     /* private mode or full storage: the run still plays, it just is not remembered */
   }

@@ -6,7 +6,7 @@ insert into public.shop_items (id, kind, tier, rarity, price_shards, price_lampo
   ('figure-common',    'figure',     null, 'Common',     300,  null,        1),
   ('figure-rare',      'figure',     null, 'Rare',       800,  null,        2),
   ('figure-epic',      'figure',     null, 'Epic',       2000, null,        3),
-  ('figure-legendary', 'figure',     null, 'Legendary',  null, 100000000,   4),
+  ('figure-legendary', 'figure',     null, 'Legendary',  5000, null,        4),
   ('boss-entry',       'boss_entry', null, null,         150,  10000000,    5)
 on conflict (id) do nothing;
 

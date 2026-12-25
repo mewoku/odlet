@@ -460,7 +460,7 @@ namespace Ronriku.Tests
                 live.Answer(step == 5 ? -1 : live.Current.Answer, 2000 + step * 300);
                 step++;
             }
-            string proof = "B1:h0|" + string.Join("", System.Linq.Enumerable.Select(live.Log, e => $"{e.answer}@{e.ms},")) + "|" +
+            string proof = LevelModes.ProofHead("B1", 0) + string.Join("", System.Linq.Enumerable.Select(live.Log, e => $"{e.answer}@{e.ms},")) + "|" +
                 string.Join("", System.Linq.Enumerable.Select(live.SwingsAt, i => $"s{i},"));
             var replay = BattleState.Replay(config, proof);
             Assert.That(replay.Won, Is.EqualTo(live.Won));

@@ -119,9 +119,14 @@ namespace Ronriku.Infrastructure.Online
 
         public async Task Pull(PlayerProfile profile)
         {
+            await _client.EnsureSessionAsync();
+            string uid = _client.UserId;
             JToken me = await _client.Rpc("ensure_profile");
+            // The page switched accounts while this was loading: never mix two accounts in one profile.
+            if (_client.UserId != uid) throw new OnlineException("account_changed", 0);
             if (me is JArray array) me = array.Count > 0 ? array[0] : null;
             if (me == null) throw new OnlineException("no_profile", 0);
+            profile.BindAccount(uid, _client.Hosted);
             Handle = (string)me["handle"];
             bool autoHandle = string.IsNullOrEmpty(Handle) || System.Text.RegularExpressions.Regex.IsMatch(Handle, "^p_[0-9a-f]{12}$");
             profile.displayName = !autoHandle ? Handle.ToUpperInvariant()
@@ -137,7 +142,6 @@ namespace Ronriku.Infrastructure.Online
                 profile.completedDailies = Math.Max(profile.completedDailies, me["completed_dailies"]?.Value<int>() ?? 1);
             }
 
-            string uid = _client.UserId;
             JArray figures = await _client.Select("figures", $"select=id,seed,tier&owner_id=eq.{uid}&order=created_at.asc");
             if (figures.Count > 0)
             {
@@ -153,6 +157,7 @@ namespace Ronriku.Infrastructure.Online
             }
 
             JArray levels = await _client.Select("level_progress", "select=world,level,stars,best_ms");
+            if (_client.UserId != uid) throw new OnlineException("account_changed", 0);
             ServerLevels.Clear();
             foreach (JToken l in levels)
             {
@@ -160,7 +165,12 @@ namespace Ronriku.Infrastructure.Online
                 ServerLevels[(world, level)] = l["stars"].Value<int>();
                 LevelRecord record = profile.LevelRecordFor(world, level);
                 if (record == null) profile.levels.Add(record = new LevelRecord { world = world, level = level });
-                record.stars = Math.Max(record.stars, l["stars"].Value<int>());
+                int serverStars = l["stars"].Value<int>();
+                if (serverStars > record.stars)
+                {
+                    record.stars = serverStars;
+                    record.proof = null; // it belongs to the weaker local run, never upload it with these stars
+                }
                 int best = l["best_ms"]?.Type == JTokenType.Integer ? l["best_ms"].Value<int>() : 0;
                 record.bestMs = record.bestMs <= 0 ? best : best <= 0 ? record.bestMs : Math.Min(record.bestMs, best);
             }
@@ -185,6 +195,9 @@ namespace Ronriku.Infrastructure.Online
             };
         }
 
+        /// <summary>The server refuses longer runs. The clock keeps running while the app is in the background.</summary>
+        private const int MaxElapsedMs = 3600000;
+
         /// <summary>v3 arcade level (Battle / Cards / Dash / Crawl / Boss) with its compact input replay.</summary>
         public async Task<LevelSubmitResult> CompleteArcadeLevel(int world, int level, string mode, int stars, int elapsedMs, string proof)
         {
@@ -194,7 +207,7 @@ namespace Ronriku.Infrastructure.Online
                 ["p_level"] = level,
                 ["p_mode"] = mode,
                 ["p_stars"] = stars,
-                ["p_elapsed_ms"] = elapsedMs,
+                ["p_elapsed_ms"] = Math.Min(elapsedMs, MaxElapsedMs),
                 ["p_proof"] = proof
             });
             return new LevelSubmitResult
@@ -213,7 +226,7 @@ namespace Ronriku.Infrastructure.Online
                 {
                     // C# enum names; the server compares case-insensitively.
                     ["kind"] = o.Kind.ToString(),
-                    ["elapsed_ms"] = o.ElapsedMilliseconds,
+                    ["elapsed_ms"] = Math.Min(o.ElapsedMilliseconds, MaxElapsedMs),
                     ["resets"] = o.Resets,
                     ["moves"] = o.Moves,
                     ["answer"] = ParseAnswer(o.Answer)
@@ -243,7 +256,7 @@ namespace Ronriku.Infrastructure.Online
         public Task FinishBoss(string attemptId, IReadOnlyList<TrialOutcome> outcomes, int elapsedMs)
         {
             JObject result = Proof(outcomes);
-            result["elapsed_ms"] = elapsedMs;
+            result["elapsed_ms"] = Math.Min(elapsedMs, MaxElapsedMs);
             return _client.Rpc("finish_boss", new JObject { ["p_attempt_id"] = attemptId, ["p_result"] = result });
         }
 
@@ -300,6 +313,7 @@ namespace Ronriku.Infrastructure.Online
         public async Task DeleteAccount()
         {
             if (_client.UserId != null) await _client.Rpc("delete_my_account");
+            if (_client.Hosted) HostSession.AccountDeleted?.Invoke();
             _client.SignOut();
             Connected = false;
             Handle = null;

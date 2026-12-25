@@ -28,7 +28,8 @@ describe("anonymous sign-in", () => {
   });
 
   it("sign-up never fails on an empty starter pool; ensure_profile grants the starter lazily", async () => {
-    const { data: pool } = await admin.from("figure_pool").select("*").eq("tier", 4).eq("rarity", "Common");
+    // seed is a bigint beyond 2^53: read it as text, or the rows would be written back rounded.
+    const { data: pool } = await admin.from("figure_pool").select("id, seed::text, tier, rarity, name, encoding").eq("tier", 4).eq("rarity", "Common");
     await admin.from("figure_pool").delete().in("id", pool!.map((r) => r.id));
     try {
       const p = await newPlayer();
