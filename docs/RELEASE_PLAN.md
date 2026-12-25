@@ -44,6 +44,9 @@ ahead, and has no `arcade_audit` table. So migrations up to 010 and the publishe
 | Reviews: code, security, user flow, account fixes | confirmed findings fixed |
 
 Can wait: tag pending purchases with the user id; forget the connected wallet on account deletion.
+Also: on the website the game can start its own account while the page is still refreshing an expired session, which resets XP and
+history saved in that browser (levels return from the server); and a result is uploaded before the game notices that another tab
+switched accounts. Both are narrow. Fix: wait for the page's session answer, and compare the account before uploading.
 
 ## Deploying this release
 
