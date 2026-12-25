@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ["@ronriku/core"],
+  // No page uses next/image, so the optimizer endpoint (/_next/image) stays off: it is only attack surface here.
+  images: { unoptimized: true },
   async headers() {
     return [
       {
