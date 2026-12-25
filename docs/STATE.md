@@ -108,7 +108,6 @@ Deploy checklist (the owner does these): `supabase db push` for migration `20261
 1b. Arcade proofs: decide what a rejected audit verdict does (today nothing) after a `--dry-run` on production data.
 1d. Daily scores can be forged: `elapsed_ms` is client-reported (0.8 s floor per trial). Store a server start time, as raids do, before a Daily rank is worth anything.
 1e. A Blink for a player ranked below 200 shows no score (`leaderboard` returns 200 rows at most).
-1c. WebGL: verify music layers start (`PlayScheduled`/`timeSamples`) after the first tap.
 2. Live devnet mint: fund the dry-run buyer printed by `pnpm --filter web devnet-dry-run` at faucet.solana.com and rerun it (the mint authority itself needs no SOL).
 3. Seeker Mobile Wallet Adapter inside the Unity app (web already supports MWA).
 4. Offline progress made before first connecting is not migrated to the server.

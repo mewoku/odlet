@@ -11,15 +11,15 @@ ahead, and has no `arcade_audit` table. So migrations up to 010 and the publishe
 
 | # | Item | State |
 |---|---|---|
-| 1 | Migration 010 never run on a local Postgres with the test suite | see Results |
-| 2 | Arcade proofs (STATE 1b): rules port and audit existed only as an unpushed commit | brought in as migration 011; see Results |
-| 3 | Full checks on one commit: core, backend, pgTAP, web, Unity EditMode/PlayMode, WebGL | see Results |
-| 4 | Independent reviews: code, security, user flow | see Results |
+| 1 | Migration 010 never run on a local Postgres with the test suite | done |
+| 2 | Arcade proofs (STATE 1b): rules port and audit existed only as an unpushed commit | brought in as migration 011; done |
+| 3 | Full checks on one commit: core, backend, pgTAP, web, Unity EditMode/PlayMode, WebGL | done |
+| 4 | Independent reviews: code, security, user flow | done |
 
 ## Needs the owner
 
 - Merge the pull request (`mewoku/odlet`).
-- Deploy to the server (`deploy/prod/README.md`); this machine has no access to it.
+- Deploy to the server (steps below).
 - Signed Android builds (keystore passwords), Google Play / dApp Store / TestFlight submissions.
 - Device pass on a phone (STATE open item 1).
 
@@ -37,15 +37,11 @@ ahead, and has no `arcade_audit` table. So migrations up to 010 and the publishe
 | Core | 435 passed |
 | Backend against a live stack | 48 passed; pgTAP 8 passed |
 | Web tests, types, lint | 146 passed, 3 skipped; clean |
-| Unity EditMode | passed, before the last account-switch change |
-| Client compile for editor, web, store | no errors |
+| Unity on the release code (`c1bdd5f`) | EditMode 103 passed, PlayMode 8 passed |
+| WebGL build and production build of the site | succeeded |
+| Migrations 011-012 over a used database (218 accounts, rows in every game table) | no existing row changed or removed |
+| Browser, real WebGL build, stand-in server, 1280x860 and 375x812 | account deleted on the site and inside the game: the next guest starts clean, 0 old levels uploaded (control run with unowned progress: 2 uploaded); game tab bar fully visible on the phone; music starts after the first tap |
 | Reviews: code, security, user flow, account fixes | confirmed findings fixed |
-
-Still to do before the merge:
-
-- EditMode again on the last commit, PlayMode, a fresh WebGL build, and a rebuild of the site with it.
-- In the browser with a real database: delete the account, start a new guest, check that no old progress appears; phone layout of `/play`.
-- Rerun `backend/tests/security.test.ts` (its seed handling changed).
 
 Can wait: tag pending purchases with the user id; forget the connected wallet on account deletion.
 
@@ -63,7 +59,7 @@ On the server, after the merge. Nothing here has been run yet.
    cd ~/odlet/deploy/prod
    docker compose --env-file .env exec -T db pg_dump -U postgres -Fc postgres > ~/odlet-backups/before-2026-12-24.dump
    ls -l ~/odlet-backups/before-2026-12-24.dump            # must not be empty
-   tar -C ~/odlet -czf ~/odlet-backups/files-before-2026-12-24.tgz --exclude=node_modules --exclude=deploy/prod/.env .
+   tar -C ~/odlet -czf ~/odlet-backups/files-before-2026-12-24.tgz --exclude=node_modules --exclude=.pnpm-store --exclude=deploy/prod/.env .
    ```
 
 2. Copy `backend`, `packages/core`, `web`, `deploy` and the root `package.json`, `pnpm-lock.yaml`,
